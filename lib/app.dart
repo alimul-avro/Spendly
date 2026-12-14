@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/spendly_theme.dart';
+import 'core/services/github_update_service.dart';
 import 'domain/models/models.dart';
 import 'presentation/widgets/app_shell.dart';
 import 'providers/spendly_providers.dart';
@@ -43,6 +44,11 @@ class SpendlyApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: const SpendlyAppShell(),
+      builder: (context, child) => AutoUpdateGate(
+        repoName: 'Spendly',
+        currentVersion: '1.0.0',
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }
