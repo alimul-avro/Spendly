@@ -1,19 +1,122 @@
-# Spendly
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_dark_primary.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_light_primary.svg">
+    <img src="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_light_primary.svg" width="112" alt="Spendly logo">
+  </picture>
+</p>
 
-**Manage Money. Find Your Balance.**  
-An independent, **100% offline-first, local-first**, cross-platform personal finance application for **Windows 11** and **Android 15+**, featuring **The Equilibrium Flow** brand identity and the **Spendly Apple Liquid Glass** design system.
+<h1 align="center">Spendly</h1>
 
-## Highlights
-- **100% Offline-First Local SQLite Ledger**: Works completely without internet access, Google Account sign-in, Google OAuth, ads, or external cloud storage. Even the Android `INTERNET` permission is omitted.
-- **Exact Integer Financial Arithmetic**: Stores all monetary amounts in 64-bit integer minor units (`100 minor units = 1.00`) and exchange rates in micro-units (`1,000,000 = 1.000000`) — zero IEEE-754 floating-point drift.
-- **Bangladeshi Taka (BDT `৳`) First + Multi-Currency**: Native Lakh/Crore (`৳ 1,25,450.00`) and International Million grouping across `BDT`, `USD`, `EUR`, `GBP`, and `INR` with manually maintained historical exchange rates.
-- **Independent Bilingual Localization**: Configure **English / বাংলা** interface language and **English (`1,25,450`) / Bengali (`১,২৫,৪৫০`)** numerals independently, using offline-bundled OFL fonts (`Plus Jakarta Sans`, `Hind Siliguri`, `JetBrains Mono`).
-- **Apple Liquid Glass Visual Language**: Light Glass & Dark Glass themes with 4-tier optical depth, 90%–93% opaque Tier-3 Financial Data Wells (`17.7:1` AAA contrast), Low-GPU Solid Surface Mode, and Reduced Motion support.
-- **Portable Cross-Platform Single-File Backup & Restore (`.spendlybackup`)**: Choose where to save backups on Windows or Android (SAF), optionally encrypt with AES-256-GCM, automatically compile incremental edits into **one date-time-stamped `.spendlybackup` file** that replaces the previous backup after verification, and restore seamlessly between Windows ↔ Android with automatic safety backup & rollback protection.
-- **Advanced Offline PDF Report Export + Full Transaction Sorting & Filtering**: Export Daily, Weekly (configurable first day of week), Monthly, Yearly, Custom Date Range, and **Export Current View as PDF** (preserving exact sorting & all matching filtered rows across multi-page A4 reports with embedded Bengali + English typography).
-- **Complete Personal Finance Suite**: Accounts & Wallets, Categories & Subcategories, Unified Add Transaction (Income, Expense, Same & Cross-Currency Transfers with fees, Refunds), Transaction Calendar, Full 7-Field Sorting & Multi-Filter Engine, Recurring Rules, Monthly/Weekly Budgets with optional Rollover, Savings Goals & Contributions, Monthly/Yearly Financial Overview & Analytics, and Local CSV/XLSX Import & Export.
+<p align="center">
+  <strong>Manage Money. Find Your Balance.</strong><br>
+  An offline-first, local-first personal finance app for <strong>Windows 11</strong> and <strong>Android 15+</strong>.<br>
+  Exact integer accounting, Bangladeshi Taka (৳) lakh/crore formatting, and English / বাংলা — with no account, no ads and no cloud.
+</p>
 
-## Quick Start
+<p align="center">
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/github/v/release/alimul-avro/Spendly?style=flat-square&label=latest%20release&color=047857" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-11%20x64%20portable-047857?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11 x64 portable">
+  <img src="https://img.shields.io/badge/Android-15%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 15 and newer">
+  <img src="https://img.shields.io/badge/Flutter-3.50-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Built with Flutter 3.50">
+  <img src="https://img.shields.io/badge/Offline--first-local%20SQLite-0F172A?style=flat-square" alt="Offline-first with local SQLite">
+</p>
+
+<p align="center">
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-047857?style=for-the-badge&logo=windows11&logoColor=white" alt="Download Spendly for Windows"></a>
+  <a href="#build-from-source"><img src="https://img.shields.io/badge/Android-Build%20from%20source-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Build Spendly for Android from source"></a>
+</p>
+
+<p align="center">
+  <sub>Windows x64 portable zip on GitHub Releases &nbsp;·&nbsp; Android 15+ from the same Flutter project &nbsp;·&nbsp; 100% offline &nbsp;·&nbsp; No account required</sub>
+</p>
+
+---
+
+## Preview — UI concept mockups
+
+> These images are high-fidelity UI concept previews rendered from Spendly's brand system, fonts and real screen copy. They are not screenshots of the packaged app.
+
+| Dashboard — Light | Transactions — Dark |
+| :---: | :---: |
+| ![Spendly dashboard in light mode](docs/screenshots/01-dashboard-light.png) | ![Spendly transactions in dark mode](docs/screenshots/02-transactions-dark.png) |
+
+<p align="center">
+  <img src="docs/screenshots/03-mobile-preview.png" width="760" alt="Spendly mobile layout concept preview">
+</p>
+
+---
+
+## Download & install
+
+Get the newest build from **[GitHub Releases](https://github.com/alimul-avro/Spendly/releases/latest)**. Each release ships a Windows x64 portable zip.
+
+### Windows 11 (x64, portable)
+
+1. Download `Spendly-v1.0.1-win64-portable.zip`.
+2. Extract the **whole zip** to a folder you like. Keep `spendly.exe` and the `data` folder together.
+3. Run `spendly.exe`. No installer or admin rights are needed.
+
+- Builds from v1.0.1 check GitHub Releases and can install a new version in one click.
+- Spendly keeps all data on your device. If Windows SmartScreen shows a warning, choose **More info → Run anyway** only if you trust the download.
+
+### Android 15+
+
+The Android app is built from the same Flutter project. A prebuilt APK is not attached to GitHub Releases yet. See [Build from source](#build-from-source) and [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md).
+
+---
+
+## Why Spendly?
+
+Spendly is a private money tracker for people who want exact numbers and full control. Every account, budget, goal and transaction lives in a local SQLite database. There is no sign-in, no telemetry, no ads, and the Android build does not request the `INTERNET` permission.
+
+### Highlights
+
+- **100% offline-first.** No internet access, Google sign-in, ads or cloud storage are needed. The Android `INTERNET` permission is omitted.
+- **Exact money, no rounding drift.** Amounts are stored in 64-bit integer minor units (`100 minor units = 1.00`), and exchange rates use micro-units (`1,000,000 = 1.000000`).
+- **BDT ৳ first, multi-currency ready.** Native Lakh/Crore formatting (`৳ 1,25,450.00`) and International grouping for `BDT`, `USD`, `EUR`, `GBP` and `INR`, with manually maintained historical exchange rates.
+- **English or বাংলা, independently.** Pick the interface language and the numeral script (English `1,25,450` or Bengali `১,২৫,৪৫০`) separately. Fonts are bundled for offline use.
+- **Calm, legible design.** Light Glass and Dark Glass themes built on the Spendly Liquid Glass system, with 90–93% opaque data wells for strong contrast, a Low-GPU Solid Surface mode and Reduced Motion support.
+- **Safe portable backups (`.spendlybackup`).** Save one date-time-stamped file on Windows or Android (SAF), optionally encrypted with AES-256-GCM. Incremental edits compile into a single verified backup, and restore keeps a safety backup with rollback protection.
+- **Reports and everyday tools.** PDF reports (daily, weekly, monthly, yearly, custom range, current view), accounts and wallets, categories, income/expense/transfer entries, calendar, 7-field sorting and filters, recurring rules, budgets with rollover, savings goals, and CSV/XLSX import and export.
+- **Stays current.** v1.0.1 adds automatic GitHub Releases update detection and one-click self-update on Windows.
+
+### Windows 11 and Android at a glance
+
+| | Windows 11 (x64) | Android 15+ |
+| --- | --- | --- |
+| Package | Portable zip, no installer | Build from source (Flutter) |
+| Data | Local SQLite database | Local SQLite database |
+| Backup | `.spendlybackup` file | `.spendlybackup` via the system picker (SAF) |
+| Internet | Not required | Not requested |
+| Updates | Built-in GitHub updater (v1.0.1+) | Rebuild and reinstall |
+
+---
+
+## Documentation
+
+| Guide | What it covers |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | App layers, state, database and feature modules |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Liquid Glass tiers, color, typography and components |
+| [FINANCIAL_LOGIC.md](FINANCIAL_LOGIC.md) | Integer money, currencies, budgets, goals and transfers |
+| [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | SQLite tables, relations and migrations |
+| [LOCAL_BACKUP_AND_RESTORE.md](LOCAL_BACKUP_AND_RESTORE.md) | Backup flow, encryption and rollback safety |
+| [CROSS_PLATFORM_BACKUP_FORMAT.md](CROSS_PLATFORM_BACKUP_FORMAT.md) | Windows ↔ Android `.spendlybackup` format |
+| [PDF_REPORT_EXPORT.md](PDF_REPORT_EXPORT.md) | Report types, layout and Bengali typography |
+| [SORTING_AND_FILTERING.md](SORTING_AND_FILTERING.md) | Sorting fields and multi-filter rules |
+| [LOCALIZATION.md](LOCALIZATION.md) | English / বাংলা strings and numeral scripts |
+| [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) | Privacy model, storage and permissions |
+| [TESTING.md](TESTING.md) | Test suites and how to run them |
+| [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md) | Build, package and release steps |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+
+---
+
+## Build from source
+
+**Requirements:** Flutter 3.50, Visual Studio 2022 with **Desktop development with C++** for Windows 11, and the Android SDK for Android 15+.
+
 ```powershell
 flutter pub get
 flutter analyze --no-fatal-infos
@@ -23,20 +126,12 @@ flutter build windows --release
 flutter build apk --release
 ```
 
-## Documentation Index
-- [ARCHITECTURE.md](ARCHITECTURE.md)
-- [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)
-- [FINANCIAL_LOGIC.md](FINANCIAL_LOGIC.md)
-- [LOCALIZATION.md](LOCALIZATION.md)
-- [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
-- [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md)
-- [LOCAL_BACKUP_AND_RESTORE.md](LOCAL_BACKUP_AND_RESTORE.md)
-- [CROSS_PLATFORM_BACKUP_FORMAT.md](CROSS_PLATFORM_BACKUP_FORMAT.md)
-- [PDF_REPORT_EXPORT.md](PDF_REPORT_EXPORT.md)
-- [SORTING_AND_FILTERING.md](SORTING_AND_FILTERING.md)
-- [TESTING.md](TESTING.md)
-- [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md)
-- [FEATURE_IMPLEMENTATION_REPORT.md](FEATURE_IMPLEMENTATION_REPORT.md)
-- [FINAL_BUILD_VERIFICATION.md](FINAL_BUILD_VERIFICATION.md)
-- [CHANGELOG.md](CHANGELOG.md)
-- [PHASE2_PROGRESS.md](PHASE2_PROGRESS.md)
+See [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md) and [TESTING.md](TESTING.md) for details.
+
+## Privacy & security
+
+Spendly has no accounts, ads, analytics or network dependency, and the Android manifest requests no `INTERNET` permission. Backups can be encrypted with AES-256-GCM and are verified before they replace an older backup. Read [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for the full model.
+
+## License
+
+Spendly has no open-source license yet. Please open an issue before reusing the code.
