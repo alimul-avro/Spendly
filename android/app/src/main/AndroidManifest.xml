@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Zero internet permission required: Spendly operates 100% locally and offline-first. -->
     <application
+        android:allowBackup="false"
         android:label="Spendly"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
