@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../core/app_version.dart';
 import '../../core/security/backup_crypto_service.dart';
 import '../../data/db/migrations.dart';
 
@@ -95,7 +96,7 @@ class SpendlyBackupPackage {
     0x53, 0x50, 0x45, 0x4E, 0x44, 0x4C, 0x59, 0x42, // "SPENDLYB"
   ];
   static const int currentFormatVersion = 1;
-  static const String currentAppVersion = '1.0.0+1';
+  static const String currentAppVersion = kAppVersion;
   static const int maxManifestBytes = 1024 * 1024; // 1 MB safety cap
   static const int maxPackageBytes = 250 * 1024 * 1024; // 250 MB safety cap
 

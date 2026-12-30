@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/app_version.dart';
 import 'core/theme/spendly_theme.dart';
 import 'core/services/github_update_service.dart';
 import 'domain/models/models.dart';
@@ -46,7 +47,7 @@ class SpendlyApp extends ConsumerWidget {
       home: const SpendlyAppShell(),
       builder: (context, child) => AutoUpdateGate(
         repoName: 'Spendly',
-        currentVersion: '1.0.0',
+        currentVersion: kAppVersion,
         child: child ?? const SizedBox.shrink(),
       ),
     );

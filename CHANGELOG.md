@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.2]
+- The updater no longer offers the version that is already installed.
+- Windows updates are installed only when they match the SHA-256 published by GitHub.
+- Android no longer copies app data to the device's cloud backup.
+
 ## [1.0.0] - 2026-11-20 (Phase 2 Initial Release)
 ### Added
 - Complete cross-platform Flutter 3.50 application for Windows 11 and Android 15+.
