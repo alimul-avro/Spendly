@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/app_version.dart';
 import 'core/theme/spendly_theme.dart';
-import 'core/services/github_update_service.dart';
+import 'core/services/update_widgets.dart';
 import 'domain/models/models.dart';
 import 'presentation/widgets/app_shell.dart';
 import 'providers/spendly_providers.dart';
@@ -45,9 +44,8 @@ class SpendlyApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: const SpendlyAppShell(),
-      builder: (context, child) => AutoUpdateGate(
-        repoName: 'Spendly',
-        currentVersion: kAppVersion,
+      builder: (context, child) => UpdateGate(
+        bengali: settings.languageCode == 'bn',
         child: child ?? const SizedBox.shrink(),
       ),
     );
