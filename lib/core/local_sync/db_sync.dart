@@ -147,6 +147,9 @@ class DbSync implements LanData {
   /// Rows arrived. The app should read its data again.
   void Function()? onApplied;
 
+  /// How many changes of other devices were just taken over, to tell the person.
+  void Function(int count)? onArrived;
+
   /// The database was replaced by an older one, such as a restored backup.
   void Function()? onReplaced;
 
@@ -495,6 +498,7 @@ class DbSync implements LanData {
   /// that are missing. A row whose parent isn't here yet waits.
   Future<({List<({String table, String uid})> newer, Set<String> files})> _apply(List<_Incoming> rows, {required bool end}) async {
     final touched = <String>{}, newer = <({String table, String uid})>[], files = <String>{};
+    var arrived = 0;
     await (await db()).transaction((tx) async {
       final all = _tables!;
       await _name(tx, all);
@@ -529,7 +533,10 @@ class DbSync implements LanData {
           final t = all[r.table]!;
           final here = await _known(tx, r.table, r.uid);
           var done = here != null && (here['updated'] as int) >= r.updated;
-          if (!done) done = r.values == null ? await _delete(tx, all, t, r, here, last: stuck) : await _tryPut(tx, all, t, r, here, files);
+          if (!done) {
+            done = r.values == null ? await _delete(tx, all, t, r, here, last: stuck) : await _tryPut(tx, all, t, r, here, files);
+            if (done) arrived++;
+          }
           if (!done) continue;
           touched.add(r.table);
           await tx.execute('DELETE FROM sync_pending WHERE tbl=? AND uid=?', [r.table, r.uid]);
@@ -544,6 +551,7 @@ class DbSync implements LanData {
       }
     });
     if (touched.isNotEmpty) onApplied?.call();
+    if (arrived > 0) onArrived?.call(arrived);
     return (newer: newer, files: files);
   }
 
@@ -598,6 +606,7 @@ class DbSync implements LanData {
     final at = rid == null ? null : t.at(rid);
     final old = at == null ? const <Row>[] : await tx.select('SELECT * FROM ${_q(t.name)} WHERE ${at.sql}', at.args);
     final values = <String, Object?>{};
+    var moved = false;
     for (final c in t.sent) {
       if (!r.values!.containsKey(c)) continue;
       final v = r.values![c];
@@ -633,6 +642,7 @@ class DbSync implements LanData {
         var p = await _known(tx, to, '$v');
         for (var i = 0; i < 20 && p != null && p['deleted'] == 1 && p['merged'] != null; i++) {
           p = await _known(tx, to, p['merged'] as String);
+          moved = !t.key.contains(c);
         }
         if (p == null || p['deleted'] == 1) {
           final gone = p != null && (t.loose(c) || (!t.required.contains(c) && t.refs[c]?.onDelete == 'SET NULL'));
@@ -648,7 +658,9 @@ class DbSync implements LanData {
       }
     }
 
-    var updated = r.updated;
+    // Here it belongs to another row than there. The other device must hear of it, because its
+    // own row can be alive again, and both would call their contents the same version.
+    var updated = moved ? _after(r.updated) : r.updated;
     for (final c in t.spec.highest) {
       if (old.isEmpty || values[c] is! num || old.first[c] is! num) continue;
       if ((old.first[c] as num) > (values[c] as num)) {

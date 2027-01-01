@@ -8,6 +8,10 @@ import 'package:flutter/widgets.dart';
 
 import 'db_sync.dart';
 import 'lan_transport.dart';
+import 'sync_background.dart';
+
+/// Changes that arrived. [from] is null when they can be from more than one device.
+typedef SyncNews = ({String? from, int count});
 
 /// Local sync as a person sees it: a switch that is off at first, and a list of devices.
 /// While it is off, the app opens no port and sends nothing. While it is on, it talks only to
@@ -49,10 +53,22 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
   String? _saved, _name;
   DbSync? _data;
   LanSync? _lan;
-  Timer? _keep;
+  Timer? _keep, _newsTimer;
+  bool _ready = false, _stays = true;
+  int _arrived = 0;
+  String? _model;
   Future<void> _writing = Future.value();
 
   bool get on => _on;
+
+  /// What other devices just changed here, to show for a moment.
+  final news = ValueNotifier<SyncNews?>(null);
+
+  /// For the tray and the notification.
+  bool bengali = false;
+
+  /// Goes on without a window, as long as sync is on and has a device.
+  bool get staysConnected => _stays;
   bool get busy => _busy;
 
   /// Sync stopped by itself because an older database, such as a backup, took the place of this one.
@@ -67,30 +83,40 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
   void Function(LanAsk ask)? onAsk;
 
   String get deviceName => _name ?? _ownName;
-  String get _ownName => isPhone ? 'Android phone' : Platform.localHostname;
+  String get _ownName => isPhone ? _model ?? 'Android phone' : Platform.localHostname;
 
   Future<File> get _file async => File('${(await directory()).path}${Platform.pathSeparator}local_sync.dat');
 
   /// Goes on where the person left it. Call it once, when the app starts.
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
+    if (!testNetwork) SyncBackground.instance.onNetwork = () => _lan?.resume();
+    if (Platform.isAndroid) {
+      try {
+        final model = '${(await Process.run('getprop', ['ro.product.model'])).stdout}'.trim();
+        if (model.isNotEmpty) _model = model.substring(0, model.length > 40 ? 40 : model.length);
+      } catch (_) {
+        // The general name is fine.
+      }
+    }
     try {
       final f = await _file;
-      if (!await f.exists()) return;
+      if (!await f.exists()) return _showState();
       final j = jsonDecode(utf8.decode(_Protection.open(await f.readAsBytes()))) as Map<String, dynamic>;
       _seq = j['seq'] as int;
       _saved = j['lan'] as String?;
       _name = j['name'] as String?;
       _replaced = j['replaced'] == true;
+      _stays = j['stays'] != false;
       if (j['on'] == true) await _open();
     } catch (e) {
       debugPrint('Local sync did not start: $e');
     }
-    notifyListeners();
+    _tell();
   }
 
   Future<void> _store() {
-    final text = jsonEncode({'on': _on, 'seq': _seq, 'lan': _saved, 'name': _name, 'replaced': _replaced});
+    final text = jsonEncode({'on': _on, 'seq': _seq, 'lan': _saved, 'name': _name, 'replaced': _replaced, 'stays': _stays});
     return _writing = _writing.then((_) async {
       final f = await _file, part = File('${f.path}.part');
       await f.parent.create(recursive: true);
@@ -120,6 +146,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
     }
     await data.prepare();
     data.onReplaced = () => unawaited(_wasReplaced());
+    data.onArrived = _addNews;
     _data = data;
     _seq = data.seq;
     final lan = _lan = LanSync(app, data, (s) {
@@ -130,13 +157,52 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
     _on = true;
     _replaced = false;
     await lan.open(_saved);
+    _ready = true;
     _keep = Timer.periodic(const Duration(seconds: 20), (_) => _keepSeq());
     await _store();
   }
 
   void _changed() {
     _keepSeq();
-    if (!_closed) notifyListeners();
+    _tell();
+  }
+
+  void _tell() {
+    if (_closed) return;
+    _showState();
+    notifyListeners();
+  }
+
+  /// What the tray or the notification says, or nothing when the app needn't stay.
+  void _showState() {
+    if (testNetwork || _closed || (_on && !_ready)) return;
+    String? text;
+    if (_on && _stays && devices.any((d) => !d.off)) {
+      final names = [for (final d in devices) if (d.connected) d.name].join(', ');
+      text = names.isEmpty
+          ? (bengali ? 'আপনার অন্য ডিভাইসের অপেক্ষায়' : 'Waiting for your other device')
+          : (bengali ? '$names সংযুক্ত' : 'Connected to $names');
+    }
+    unawaited(SyncBackground.instance.keep(text));
+  }
+
+  void _addNews(int count) {
+    _arrived += count;
+    _newsTimer?.cancel();
+    _newsTimer = Timer(const Duration(milliseconds: 900), () {
+      final from = [for (final d in devices) if (d.connected) d.name], n = _arrived;
+      _arrived = 0;
+      if (_closed) return;
+      news.value = null; // The same news twice is still news.
+      news.value = (from: from.length == 1 ? from.single : null, count: n);
+    });
+  }
+
+  Future<void> setStaysConnected(bool on) async {
+    _stays = on;
+    if (!on) await SyncBackground.instance.setStartWithWindows(false);
+    await _store();
+    _tell();
   }
 
   void _keepSeq() {
@@ -147,6 +213,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _shut() {
+    _ready = false;
     _keep?.cancel();
     _lan?.close();
     _data?.close();
@@ -161,7 +228,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
     _on = false;
     _replaced = true;
     await _store();
-    if (!_closed) notifyListeners();
+    _tell();
   }
 
   Future<void> setOn(bool on) async {
@@ -176,6 +243,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
         _keepSeq();
         _shut();
         _on = false;
+        if (!testNetwork) await SyncBackground.instance.setStartWithWindows(false);
         if (alone) {
           // Nothing stays behind when no device is connected.
           await data?.forget();
@@ -190,7 +258,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
       rethrow;
     } finally {
       _busy = false;
-      if (!_closed) notifyListeners();
+      _tell();
     }
   }
 
@@ -202,7 +270,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
       await _open(again: true);
     }
     await _store();
-    notifyListeners();
+    _tell();
   }
 
   // New devices
@@ -250,14 +318,16 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!isPhone) return;
     if (state == AppLifecycleState.resumed) _lan?.resume();
-    if (state == AppLifecycleState.paused) _lan?.pause();
+    if (state == AppLifecycleState.paused && !_stays) _lan?.pause();
   }
 
   @override
   void dispose() {
     _closed = true;
+    _newsTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _shut();
+    news.dispose();
     super.dispose();
   }
 }

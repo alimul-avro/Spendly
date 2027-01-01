@@ -94,6 +94,7 @@ Use Spendly on more than one device and keep them equal over your own Wi-Fi or n
 - **Shared:** accounts, categories, transactions with their attachments, recurring rules, budgets, savings goals and exchange rates.
 - **Stays on each device:** language, theme, the linked backup file and the lists of imports and backups.
 - **Encrypted.** Every connection is encrypted with XChaCha20-Poly1305 and keys of its own. Only devices that you allowed can connect, and only from private network addresses. While the switch is off, no port is open and nothing is sent.
+- **Stays connected.** Spendly can keep syncing in the background: in the tray on the PC, with a quiet notification on the phone. A small notice shows when changes arrive.
 - **Works after a break.** Each device keeps working alone and catches up when they meet again. If both changed the same entry, the newer change counts.
 - At least one of the devices must be a Windows PC, because phones don't wait for connections. Use the same version of Spendly on all of them.
 - **Sync is not a backup.** What you delete on one device is deleted on the others too.

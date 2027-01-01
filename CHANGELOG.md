@@ -4,6 +4,9 @@
 
 ### Added
 - **Local sync** switch, off at first. Your own PCs and Android phones keep each other up to date over your Wi-Fi or network, encrypted, without internet or an account. You allow each new device on both sides after comparing a 6-digit number.
+- Synced devices **stay connected in the background** and reconnect by themselves: on the PC in the tray next to the clock, on the phone with a quiet notification. A small notice shows when changes arrive. You can turn this off, or let Spendly start with Windows.
+- Automatic updates, when you allow them, also install while Spendly stays in the background.
+- Opening Spendly again shows the window that is already open instead of a second one.
 - Shared: accounts, categories, transactions with their attachments, recurring rules, budgets, savings goals and exchange rates.
 - Stays on each device: language, theme, the linked backup file and the lists of imports and backups.
 

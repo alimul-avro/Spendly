@@ -237,8 +237,10 @@ class LanSync {
         key = d._key;
       }
       final mine = randomBytes(16);
-      await wire.writePlain({'n': base64.encode(mine)});
-      wire.secure(key, base64.decode(hello['n'] as String), mine, client: false);
+      final pair = await _agree.newKeyPair();
+      final public = (await pair.extractPublicKey()).bytes, theirs = base64.decode(hello['k'] as String);
+      await wire.writePlain({'n': base64.encode(mine), 'k': base64.encode(public)});
+      wire.secure(await _fresh(key, pair, theirs, [...theirs, ...public]), base64.decode(hello['n'] as String), mine, client: false);
       final hi = await wire.readJson(); // Only a device with the key gets past this line.
       if (hi['t'] != 'hi') return wire.close();
       final LanDevice device;
@@ -402,6 +404,16 @@ class LanSync {
     return Uint8List.fromList(Hmac(sha256, await s.extractBytes()).convert([...utf8.encode('${app.id}-ask-1'), ...all]).bytes);
   }
 
+  /// Mixes a key that exists only for one connection into the key of a pair. Someone who
+  /// records the traffic and gets hold of a device later still can't read the recording.
+  Future<Uint8List> _fresh(Uint8List key, x.SimpleKeyPair mine, List<int> theirs, List<int> both) async {
+    if (theirs.length != 32) throw const FormatException();
+    final s = await _agree.sharedSecretKey(
+        keyPair: mine, remotePublicKey: x.SimplePublicKey(theirs, type: x.KeyPairType.x25519));
+    return Uint8List.fromList(
+        Hmac(sha256, key).convert([...utf8.encode('${app.id}-fresh-1'), ...await s.extractBytes(), ...both]).bytes);
+  }
+
   /// Six digits that are the same on both devices.
   String _number(List<int> all) {
     final h = sha256.convert([...utf8.encode('${app.id}-number-1'), ...all]).bytes;
@@ -509,11 +521,14 @@ class LanSync {
     final wire = _Wire(await Socket.connect(host, port, timeout: const Duration(seconds: 3)), app.id);
     try {
       final mine = randomBytes(16);
-      await wire.writePlain({'v': 1, 'id': id, 'n': base64.encode(mine)});
+      final pair = await _agree.newKeyPair();
+      final public = (await pair.extractPublicKey()).bytes;
+      await wire.writePlain({'v': 1, 'id': id, 'n': base64.encode(mine), 'k': base64.encode(public)});
       final r = await wire.readPlain();
       if (r['gone'] == true) throw _Gone();
       if (r['off'] == true) throw _Off();
-      wire.secure(key, mine, base64.decode(r['n'] as String), client: true);
+      final theirs = base64.decode(r['k'] as String);
+      wire.secure(await _fresh(key, pair, theirs, [...public, ...theirs]), mine, base64.decode(r['n'] as String), client: true);
       await wire.writeJson(_hi);
       return wire;
     } catch (_) {

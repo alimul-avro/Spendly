@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/local_sync/local_sync_widgets.dart';
 import 'core/theme/spendly_theme.dart';
 import 'core/services/update_widgets.dart';
 import 'domain/models/models.dart';
@@ -14,7 +15,7 @@ class SpendlyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
-    ref.watch(localSyncProvider);
+    final sync = ref.watch(localSyncProvider);
 
     final themeMode = switch (settings.themeMode) {
       SpendlyThemeMode.light => ThemeMode.light,
@@ -47,7 +48,11 @@ class SpendlyApp extends ConsumerWidget {
       home: const SpendlyAppShell(),
       builder: (context, child) => UpdateGate(
         bengali: settings.languageCode == 'bn',
-        child: child ?? const SizedBox.shrink(),
+        child: SyncNotice(
+          sync,
+          bengali: settings.languageCode == 'bn',
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

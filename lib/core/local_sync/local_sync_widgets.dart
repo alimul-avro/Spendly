@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'lan_transport.dart';
 import 'local_sync.dart';
+import 'sync_background.dart';
 
 /// The texts of local sync in English and Bengali.
 class LocalSyncTexts {
@@ -63,6 +64,20 @@ class LocalSyncTexts {
       );
   String get failed => _t("Local sync can't start. Try again.", 'লোকাল সিঙ্ক চালু করা যাচ্ছে না। আবার চেষ্টা করুন।');
 
+  String get stays => _t('Stay connected in the background', 'ব্যাকগ্রাউন্ডে সংযুক্ত থাকুন');
+  String staysNote({required bool phone}) => phone
+      ? _t('A quiet notification shows the connection.', 'একটি নীরব নোটিফিকেশন সংযোগ দেখায়।')
+      : _t('Closing the window keeps $app in the tray, next to the clock.', 'উইন্ডো বন্ধ করলে $app ঘড়ির পাশে ট্রেতে চালু থাকে।');
+  String get withWindows => _t('Start with Windows', 'Windows-এর সাথে চালু করুন');
+  String get withWindowsNote => _t('In the tray, without a window.', 'ট্রেতে, উইন্ডো ছাড়া।');
+  String get allowSleep => _t('Let Android keep it connected while the phone sleeps', 'ফোন স্লিপে থাকলেও সংযুক্ত থাকতে দিন');
+  String news(SyncNews n) {
+    final from = n.from;
+    return from == null
+        ? _t('Synced: ${n.count} ${n.count == 1 ? 'change' : 'changes'}', 'সিঙ্ক হয়েছে: ${n.count}টি পরিবর্তন')
+        : _t('Synced from $from: ${n.count} ${n.count == 1 ? 'change' : 'changes'}', '$from থেকে সিঙ্ক হয়েছে: ${n.count}টি পরিবর্তন');
+  }
+
   String state(LanDevice d) => d.otherVersion
       ? _t('Update $app on both devices', 'দুই ডিভাইসেই $app আপডেট করুন')
       : d.rejected
@@ -74,6 +89,60 @@ class LocalSyncTexts {
                   : d.connected
                       ? _t('Connected', 'সংযুক্ত')
                       : _t('Not on this network now', 'এখন এই নেটওয়ার্কে নেই');
+}
+
+/// Tells for a moment that changes of another device arrived. Put it around the screens.
+class SyncNotice extends StatefulWidget {
+  const SyncNotice(this.sync, {super.key, required this.child, this.bengali = false});
+  final LocalSync sync;
+  final bool bengali;
+  final Widget child;
+  @override
+  State<SyncNotice> createState() => _SyncNoticeState();
+}
+
+class _SyncNoticeState extends State<SyncNotice> {
+  @override
+  void initState() {
+    super.initState();
+    widget.sync.bengali = widget.bengali;
+    widget.sync.news.addListener(_show);
+  }
+
+  @override
+  void didUpdateWidget(SyncNotice old) {
+    super.didUpdateWidget(old);
+    widget.sync.bengali = widget.bengali;
+    if (old.sync == widget.sync) return;
+    old.sync.news.removeListener(_show);
+    widget.sync.news.addListener(_show);
+  }
+
+  @override
+  void dispose() {
+    widget.sync.news.removeListener(_show);
+    super.dispose();
+  }
+
+  void _show() {
+    final n = widget.sync.news.value, state = WidgetsBinding.instance.lifecycleState;
+    if (n == null || state == AppLifecycleState.paused || state == AppLifecycleState.hidden) return;
+    final text = LocalSyncTexts(widget.sync.app.name, bengali: widget.bengali).news(n);
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 3),
+        content: Row(children: [
+          const Icon(Icons.sync, size: 18, color: Colors.white70),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        ]),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// The section for the settings page. New devices can find this one only while it is shown.
@@ -90,7 +159,7 @@ class LocalSyncSettings extends StatefulWidget {
 
 class _LocalSyncSettingsState extends State<LocalSyncSettings> {
   Timer? _timer;
-  bool _wasOn = false;
+  bool _wasOn = false, _withWindows = false, _unrestricted = true;
   LocalSync get _sync => widget.sync;
   LocalSyncTexts get _t => LocalSyncTexts(_sync.app.name, bengali: widget.bengali);
 
@@ -99,7 +168,19 @@ class _LocalSyncSettingsState extends State<LocalSyncSettings> {
     super.initState();
     _sync.onAsk = _asked;
     _sync.addListener(_follow);
+    unawaited(_readBackground());
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  }
+
+  Future<void> _readBackground() async {
+    final b = SyncBackground.instance;
+    final starts = await b.startsWithWindows(), free = await b.unrestricted();
+    if (mounted) {
+      setState(() {
+        _withWindows = starts;
+        _unrestricted = free;
+      });
+    }
   }
 
   void _follow() {
@@ -243,6 +324,36 @@ class _LocalSyncSettingsState extends State<LocalSyncSettings> {
               ),
               if (_sync.replaced && !_sync.on) Text(t.replaced, style: small?.copyWith(color: Theme.of(context).colorScheme.error)),
               if (_sync.on) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.stays),
+                  subtitle: Text(t.staysNote(phone: _sync.isPhone)),
+                  value: _sync.staysConnected,
+                  onChanged: (v) => _try(() async {
+                    await _sync.setStaysConnected(v);
+                    await _readBackground();
+                  }),
+                ),
+                if (_sync.staysConnected && !_sync.isPhone)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t.withWindows),
+                    subtitle: Text(t.withWindowsNote),
+                    value: _withWindows,
+                    onChanged: (v) => _try(() async {
+                      await SyncBackground.instance.setStartWithWindows(v);
+                      await _readBackground();
+                    }),
+                  ),
+                if (_sync.staysConnected && !_unrestricted)
+                  TextButton(
+                    onPressed: () => _try(() async {
+                      await SyncBackground.instance.allowBackground();
+                      await Future<void>.delayed(const Duration(seconds: 4));
+                      await _readBackground();
+                    }),
+                    child: Text(t.allowSleep),
+                  ),
                 row(_sync.isPhone ? Icons.smartphone : Icons.computer, _sync.deviceName, t.thisDevice,
                     [TextButton(onPressed: _rename, child: Text(t.rename))]),
                 if (_sync.devices.isNotEmpty) head(t.devices),

@@ -193,6 +193,51 @@ void main() {
     expect([phone.sync.on, phone.sync.replaced], [false, true]);
   });
 
+  test('a notice says what arrived and from where', () async {
+    await connect();
+    final name = pc.sync.deviceName;
+    await Future<void>.delayed(const Duration(seconds: 2));
+    phone.sync.news.value = null;
+    await account(pc, 'Wallet');
+    await until(() async => phone.sync.news.value != null);
+    expect(phone.sync.news.value, (from: name, count: 1));
+  });
+
+  test('a phone stays connected in the background, unless told not to', () async {
+    await connect();
+    expect(phone.sync.staysConnected, isTrue);
+    phone.sync.didChangeAppLifecycleState(AppLifecycleState.paused);
+    final a = await account(pc, 'In the background');
+    await until(
+      () async => (await phone.repo.getAccounts()).any((x) => x.id == a.id),
+    );
+    await phone.sync.setStaysConnected(false);
+    phone.sync.didChangeAppLifecycleState(AppLifecycleState.paused);
+    final b = await account(pc, 'Later');
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect((await phone.repo.getAccounts()).any((x) => x.id == b.id), isFalse);
+    phone.sync.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await until(
+      () async => (await phone.repo.getAccounts()).any((x) => x.id == b.id),
+    );
+    phone.sync.dispose();
+    phone.sync = phone.make();
+    await phone.sync.start();
+    expect(phone.sync.staysConnected, isFalse);
+  });
+
+  testWidgets('the notice is shown over the screens', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => SyncNotice(phone.sync, child: child!),
+        home: const Scaffold(),
+      ),
+    );
+    phone.sync.news.value = (from: 'My PC', count: 2);
+    await t.pump();
+    expect(find.text('Synced from My PC: 2 changes'), findsOneWidget);
+    await t.pumpAndSettle(const Duration(seconds: 4));
+  });
   test('the keys are not readable in the file', () async {
     await connect();
     await pc.sync.setOn(false);
