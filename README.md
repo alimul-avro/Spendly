@@ -83,6 +83,23 @@ Spendly is private by default. **It makes no connection until you allow it**, an
 - Android has one network permission for everything. It can't be limited to updates, so the **Internet access** switch is enforced by Spendly itself. The code is in [`app_updater.dart`](lib/core/services/app_updater.dart).
 - On Android, the first update may ask you to allow Spendly to install updates.
 
+## Local sync
+
+Use Spendly on more than one device and keep them equal over your own Wi-Fi or network. **Local sync is off until you turn it on** in Settings. It needs no account, no server and no internet, and works with **Internet access** turned off.
+
+1. Turn on **Local sync** on both devices and leave that page open on the PC.
+2. On the other device, choose the PC from the list. Both show the same 6-digit number.
+3. Compare the numbers and allow it on both. From then on they connect by themselves.
+
+- **Shared:** accounts, categories, transactions with their attachments, recurring rules, budgets, savings goals and exchange rates.
+- **Stays on each device:** language, theme, the linked backup file and the lists of imports and backups.
+- **Encrypted.** Every connection is encrypted with XChaCha20-Poly1305 and keys of its own. Only devices that you allowed can connect, and only from private network addresses. While the switch is off, no port is open and nothing is sent.
+- **Works after a break.** Each device keeps working alone and catches up when they meet again. If both changed the same entry, the newer change counts.
+- At least one of the devices must be a Windows PC, because phones don't wait for connections. Use the same version of Spendly on all of them.
+- **Sync is not a backup.** What you delete on one device is deleted on the others too.
+
+The code is in [`local_sync`](lib/core/local_sync/).
+
 ---
 
 ## Why Spendly?
@@ -91,13 +108,14 @@ Spendly is a private money tracker for people who want exact numbers and full co
 
 ### Highlights
 
-- **Offline-first.** No internet access, Google sign-in, ads or cloud storage are needed. Only the updater can go online, and only after you allow it.
+- **Offline-first.** No internet access, Google sign-in, ads or cloud storage are needed. Only the updater can go online, and only after you allow it. Local sync stays inside your own network.
 - **Exact money, no rounding drift.** Amounts are stored in 64-bit integer minor units (`100 minor units = 1.00`), and exchange rates use micro-units (`1,000,000 = 1.000000`).
 - **BDT ৳ first, multi-currency ready.** Native Lakh/Crore formatting (`৳ 1,25,450.00`) and International grouping for `BDT`, `USD`, `EUR`, `GBP` and `INR`, with manually maintained historical exchange rates.
 - **English or বাংলা, independently.** Pick the interface language and the numeral script (English `1,25,450` or Bengali `১,২৫,৪৫০`) separately. Fonts are bundled for offline use.
 - **Calm, legible design.** Light Glass and Dark Glass themes built on the Spendly Liquid Glass system, with 90–93% opaque data wells for strong contrast, a Low-GPU Solid Surface mode and Reduced Motion support.
 - **Safe portable backups (`.spendlybackup`).** Save one date-time-stamped file on Windows or Android (SAF), optionally encrypted with AES-256-GCM. Incremental edits compile into a single verified backup, and restore keeps a safety backup with rollback protection.
 - **Reports and everyday tools.** PDF reports (daily, weekly, monthly, yearly, custom range, current view), accounts and wallets, categories, income/expense/transfer entries, calendar, 7-field sorting and filters, recurring rules, budgets with rollover, savings goals, and CSV/XLSX import and export.
+- **Your devices, in step.** Optional [local sync](#local-sync) between your own PCs and phones, encrypted and without internet.
 - **Updates on your terms.** Separate switches for internet access and automatic updates, on Windows and Android. Updates are signed.
 
 ### Windows 11 and Android at a glance
@@ -149,7 +167,7 @@ See [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md) and [TESTING.md](TESTING.md) fo
 
 ## Privacy & security
 
-Spendly has no accounts, ads or analytics. Its only network use is the updater, which you can turn off. Backups can be encrypted with AES-256-GCM and are verified before they replace an older backup. Read [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for the full model.
+Spendly has no accounts, ads or analytics. It uses a network only for updates and for local sync, and each has its own switch that is off until you turn it on. Backups can be encrypted with AES-256-GCM and are verified before they replace an older backup. Read [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for the full model.
 
 ## License
 
