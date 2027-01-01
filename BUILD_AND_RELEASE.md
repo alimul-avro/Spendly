@@ -26,7 +26,7 @@ flutter build apk --release
 ```
 - **Output APK**: `build\app\outputs\flutter-apk\app-release.apk` (`70,434,733 bytes` / `67.17 MB`, SHA-256: `2A4165588F74C829C60F996E9F0FCFF7A1D2A293B0766729E532CE0EFE9BEF6D`)
 - **Package ID**: `com.spendly.spendly` (`versionName 1.0.0`, `versionCode 1`, `minSdk 24`, `targetSdk 36`)
-- **Offline Privacy Profile**: Zero `android.permission.INTERNET` permission and zero OAuth deep-link intent filters.
+- **Offline Privacy Profile**: `android.permission.INTERNET` is used only by the updater, which stays offline until the person allows it. Zero OAuth deep-link intent filters.
 - **Install on Connected Device**:
   ```powershell
   adb install -r build\app\outputs\flutter-apk\app-release.apk

@@ -1,8 +1,10 @@
 # Spendly Security & Privacy Architecture
 
 ## Privacy Guarantees
-- **100% Local-First & Offline-Only**: Spendly operates completely offline with zero network calls. No user registration, login, Google OAuth, cloud storage, analytics telemetry, or advertising SDKs exist anywhere in the application.
-- **Zero Network Permissions**: Android `AndroidManifest.xml` does **not** request `android.permission.INTERNET` and registers zero external OAuth redirect intent filters.
+- **Local-First, Offline Until You Decide**: Spendly makes no connection until you allow it. The only code that can go online is the updater (`lib/core/services/app_updater.dart`). No user registration, login, Google OAuth, cloud storage, analytics telemetry, or advertising SDKs exist anywhere in the application.
+- **Internet Access Switch**: Spendly asks once whether it may go online for updates. The answer can be changed in Settings at any time on Windows and Android. When it is off, Spendly makes no connection at all. When it is on, Spendly contacts only GitHub, to look for and download new versions. Your data is never sent. As with any download, GitHub sees your IP address.
+- **Android Permissions**: Since v1.1.0, `AndroidManifest.xml` requests `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, all for the updater. Android can't limit `INTERNET` to one purpose, so the switch is enforced by Spendly itself.
+- **Signed Updates**: An update is installed only when its `SHA256SUMS.txt` carries a valid Ed25519 signature of the project's own key and the download matches it.
 - **Zero Persisted Passwords**: Optional backup encryption passphrases are used transiently in memory during encryption/decryption and are never written to SQLite, `app_settings`, disk, or logs.
 - **Strict Relational Data Integrity**: SQLite enforces `PRAGMA foreign_keys = ON`, `CHECK` constraints on positive amounts and rates, atomic transactions for transfer pairs, and `ON DELETE RESTRICT` on accounts/categories with transaction history.
 
