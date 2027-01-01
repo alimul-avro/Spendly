@@ -78,8 +78,11 @@ class LocalSyncTexts {
 
 /// The section for the settings page. New devices can find this one only while it is shown.
 class LocalSyncSettings extends StatefulWidget {
-  const LocalSyncSettings(this.sync, {super.key, this.bengali = false});
+  const LocalSyncSettings(this.sync, {super.key, this.bengali = false, this.extra});
   final LocalSync sync;
+
+  /// What a person must also know before two devices of this app connect.
+  final String? extra;
   final bool bengali;
   @override
   State<LocalSyncSettings> createState() => _LocalSyncSettingsState();
@@ -140,7 +143,7 @@ class _LocalSyncSettingsState extends State<LocalSyncSettings> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _AskDialog(ask, _t, (yes) => answer.isCompleted ? null : answer.complete(yes)),
+      builder: (_) => _AskDialog(ask, _t, widget.extra, (yes) => answer.isCompleted ? null : answer.complete(yes)),
     );
     return answer.future;
   }
@@ -265,7 +268,8 @@ class _LocalSyncSettingsState extends State<LocalSyncSettings> {
 
 /// Shows the number of a first connection. It closes by itself when the other side is done.
 class _AskDialog extends StatefulWidget {
-  const _AskDialog(this.ask, this.texts, this.onAnswer);
+  const _AskDialog(this.ask, this.texts, this.extra, this.onAnswer);
+  final String? extra;
   final LanAsk ask;
   final LocalSyncTexts texts;
   final void Function(bool yes) onAnswer;
@@ -300,7 +304,7 @@ class _AskDialogState extends State<_AskDialog> {
           const SizedBox(height: 16),
           Text(widget.ask.number, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
-          if (_allowed) const LinearProgressIndicator() else Text(t.shared),
+          if (_allowed) const LinearProgressIndicator() else Text([t.shared, if (widget.extra != null) widget.extra!].join('\n\n')),
         ]),
         actions: [
           TextButton(

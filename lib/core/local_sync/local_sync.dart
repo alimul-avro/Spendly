@@ -20,6 +20,7 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
     required this.directory,
     this.afterApply,
     this.onApplied,
+    this.files,
     this.testNetwork = false,
     bool? isPhone,
     int? port,
@@ -35,6 +36,9 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
   final Future<void> Function(SyncDb tx, Set<String> tables)? afterApply;
   final void Function()? onApplied;
   final bool isPhone;
+
+  /// Where files from other devices go, for an app that stores paths from a folder [root] on.
+  final ({Directory root, Directory folder})? files;
 
   /// For tests: only this machine takes part.
   final bool testNetwork;
@@ -102,7 +106,8 @@ class LocalSync extends ChangeNotifier with WidgetsBindingObserver {
       tables: tables,
       deviceName: deviceName,
       isPhone: isPhone,
-      filesDir: Directory('${dir.path}${Platform.pathSeparator}synced_files'),
+      filesRoot: files?.root,
+      filesDir: files?.folder ?? Directory('${dir.path}${Platform.pathSeparator}synced_files'),
       afterApply: afterApply,
       onApplied: onApplied,
     );

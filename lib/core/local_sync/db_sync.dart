@@ -100,6 +100,13 @@ class _Table {
   bool loose(String column) => spec.typedRefs.containsKey(column) || refs[column]?.onDelete == 'NONE';
   Object get nobody => intKey ? 0 : '';
   String rid(String of) => key.map((k) => 'CAST($of${_q(k)} AS TEXT)').join("||'|'||");
+
+  /// Finds one row through the index of its key, so that large tables stay fast.
+  ({String sql, List<Object?> args}) at(String id) {
+    final parts = key.length == 1 ? [id] : id.split('|');
+    if (parts.length != key.length) return (sql: '${rid('')}=?', args: [id]);
+    return (sql: key.map((k) => '${_q(k)}=?').join(' AND '), args: parts);
+  }
 }
 
 String _q(String name) => '"${name.replaceAll('"', '""')}"';
@@ -114,6 +121,7 @@ class DbSync implements LanData {
     required this.deviceName,
     required this.isPhone,
     required this.filesDir,
+    this.filesRoot,
     this.afterApply,
     this.onApplied,
     this.pollEvery = const Duration(milliseconds: 700),
@@ -127,6 +135,9 @@ class DbSync implements LanData {
   @override
   final bool isPhone;
   final Directory filesDir;
+
+  /// Set when the app stores paths that begin in this folder, with "/". [filesDir] is inside it.
+  final Directory? filesRoot;
   final Duration pollEvery;
 
   /// Corrects stored totals after rows arrived, in the same transaction. It must only write
@@ -286,8 +297,8 @@ class DbSync implements LanData {
     final rid = t.rid('$of.'), n = _s(t.name);
     // Without "OR IGNORE": inside a trigger, SQLite replaces it by the rule of the outer statement.
     return '$_nextSeq; '
-        'UPDATE sync_rows SET updated=$_next,deleted=${gone ? 1 : 0},merged=NULL,seq=$_seq WHERE tbl=$n AND rid=$rid; '
-        'INSERT INTO sync_rows(tbl,rid,updated,deleted,seq) SELECT $n,$rid,$_fresh,${gone ? 1 : 0},$_seq '
+        'UPDATE sync_rows SET updated=$_next,deleted=${gone ? 1 : 0},merged=CASE WHEN uid IS NULL THEN merged END,seq=$_seq WHERE tbl=$n AND rid=$rid; '
+        'INSERT INTO sync_rows(tbl,rid,updated,deleted,seq,merged) SELECT $n,$rid,$_fresh,${gone ? 1 : 0},$_seq,lower(hex(randomblob(16))) '
         'WHERE NOT EXISTS(SELECT 1 FROM sync_rows WHERE tbl=$n AND rid=$rid);';
   }
 
@@ -322,32 +333,46 @@ class DbSync implements LanData {
         'WHERE ${keys == null ? '1' : only('x')} AND NOT EXISTS(SELECT 1 FROM sync_rows s WHERE s.tbl=${_s(t.name)} AND s.rid=${t.rid('x.')})');
     // Rows that went without a trace, as "INSERT OR REPLACE" can do.
     await tx.execute('UPDATE sync_rows SET deleted=1,updated=$_next,seq=$_seq WHERE tbl=${_s(t.name)} AND deleted=0 '
-        'AND NOT EXISTS(SELECT 1 FROM $n x WHERE ${t.rid('x.')}=sync_rows.rid)');
+        'AND rid NOT IN (SELECT ${t.rid('x.')} FROM $n x)');
   }
 
   // Names between devices
 
   static String _hash(List<Object?> parts) => sha256.convert(utf8.encode(jsonEncode(parts))).toString().substring(0, 32);
 
-  /// Gives new rows the name they have on all devices. It follows from the row where possible, so
-  /// that two devices with copies of one database agree.
+  /// Gives new rows the name they have on all devices. For rows from before sync it follows from
+  /// the row where possible, so that two devices with copies of one database agree. Later rows
+  /// got a random one from the trigger, in the column "merged". Two devices can make rows with the
+  /// same number in the same second.
   Future<void> _name(SyncDb tx, Map<String, _Table> all) async {
     for (final t in all.values) {
       final n = _s(t.name);
+      if ((await tx.select('SELECT 1 FROM sync_rows WHERE tbl=$n AND uid IS NULL LIMIT 1')).isEmpty) continue;
+      if (t.uniques.isNotEmpty && t.spec.onlyKeys == null) {
+        // "INSERT OR REPLACE" can remove another row, and no trigger hears of it.
+        final c = (await tx.select('SELECT (SELECT COUNT(*) FROM ${_q(t.name)}) AS a,(SELECT COUNT(*) FROM sync_rows WHERE tbl=$n AND deleted=0) AS b')).first;
+        if (c['a'] != c['b']) {
+          await tx.execute(_nextSeq);
+          await tx.execute('UPDATE sync_rows SET deleted=1,merged=NULL,updated=$_next,seq=$_seq WHERE tbl=$n AND deleted=0 '
+              'AND rid NOT IN (SELECT ${t.rid('x.')} FROM ${_q(t.name)} x)');
+        }
+      }
       // Nobody else has seen these.
       await tx.execute('DELETE FROM sync_rows WHERE tbl=$n AND uid IS NULL AND deleted=1');
       if (!t.ownIds && t.key.length == 1 && !t.refs.containsKey(t.key.single)) {
-        await tx.execute('UPDATE sync_rows SET uid=rid WHERE tbl=$n AND uid IS NULL');
+        await tx.execute('UPDATE sync_rows SET uid=rid,merged=NULL WHERE tbl=$n AND uid IS NULL');
         continue;
       }
-      final rows = await tx.select('SELECT s.rid AS "sync rid",s.updated AS "sync updated",x.* FROM sync_rows s '
-          'JOIN ${_q(t.name)} x ON ${t.rid('x.')}=s.rid WHERE s.tbl=$n AND s.uid IS NULL');
+      final rows = await tx.select('SELECT s.rid AS "sync rid",s.updated AS "sync updated",s.merged AS "sync name",x.* FROM sync_rows s '
+          'JOIN ${_q(t.name)} x ON ${t.key.length == 1 ? 'x.${_q(t.key.single)}' : t.rid('x.')}=s.rid WHERE s.tbl=$n AND s.uid IS NULL');
       final natural = t.spec.natural.isNotEmpty ? t.spec.natural : (t.ownIds ? const <String>[] : t.key);
       for (final r in rows) {
         final rid = r['sync rid'] as String;
         String? uid;
         if (natural.isNotEmpty && natural.every((c) => r[c] != null)) {
           uid = _hash([t.name, for (final c in natural) await _outside(tx, all, t, c, r)]);
+        } else if (r['sync name'] != null) {
+          uid = r['sync name'] as String;
         } else if (t.ownIds) {
           final parents = [for (final c in t.refs.keys) if (t.required.contains(c)) c]..sort();
           if (t.hasCreated || parents.isNotEmpty) {
@@ -358,15 +383,16 @@ class DbSync implements LanData {
         final same = await tx.select('SELECT rid,updated,deleted FROM sync_rows WHERE tbl=? AND uid=?', [t.name, uid]);
         var updated = r['sync updated'] as int;
         if (same.isNotEmpty) {
+          final old = same.first['rid'];
           if (same.first['deleted'] == 1) {
-            // The same thing was deleted before and is made again.
+            // The same thing was deleted before and is made again, or "INSERT OR REPLACE" gave it a new number.
             updated = max(updated, _after(same.first['updated'] as int));
-            await tx.execute('DELETE FROM sync_rows WHERE tbl=? AND rid=?', [t.name, same.first['rid']]);
+            await tx.execute('DELETE FROM sync_rows WHERE tbl=? AND rid=?', [t.name, old]);
           } else {
             uid = newId();
           }
         }
-        await tx.execute('UPDATE sync_rows SET uid=?,updated=? WHERE tbl=? AND rid=?', [uid, updated, t.name, rid]);
+        await tx.execute('UPDATE sync_rows SET uid=?,updated=?,merged=NULL WHERE tbl=? AND rid=?', [uid, updated, t.name, rid]);
       }
     }
   }
@@ -422,12 +448,14 @@ class DbSync implements LanData {
           if (s.isEmpty) continue;
           final m = s.first;
           var body = <Row>[];
-          if (m['deleted'] == 0) body = await tx.select('SELECT * FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [m['rid']]);
+          final at = t.at(m['rid'] as String);
+          if (m['deleted'] == 0) body = await tx.select('SELECT * FROM ${_q(t.name)} WHERE ${at.sql}', at.args);
           if (body.isEmpty) {
             if (m['deleted'] == 0) {
               // Replaced without a trace.
-              await _stamp(tx, t, m['rid'] as String, w.uid, _after(m['updated'] as int), deleted: true);
-              out.add([w.table, w.uid, _after(m['updated'] as int), null, null]);
+              final now = _after(m['updated'] as int);
+              await _stamp(tx, t, m['rid'] as String, w.uid, now, deleted: true);
+              out.add([w.table, w.uid, now, null, null]);
             } else {
               out.add([w.table, w.uid, m['updated'], null, m['merged']]);
             }
@@ -437,7 +465,7 @@ class DbSync implements LanData {
           for (final c in t.sent) {
             final v = r[c];
             if (t.spec.files.contains(c) && v is String && v.isNotEmpty) {
-              values[c] = await _offer(v);
+              values[c] = _offer(_full(v));
             } else if (v is Uint8List) {
               values[c] = {'b': base64.encode(v)};
             } else {
@@ -534,7 +562,7 @@ class DbSync implements LanData {
       }
     }
     try {
-      await tx.execute('DELETE FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [rid]);
+      await _remove(tx, t, rid);
     } catch (_) {
       // Something here still needs this row.
       if (!last) return false;
@@ -544,6 +572,11 @@ class DbSync implements LanData {
     }
     await _stamp(tx, t, rid, r.uid, r.updated, deleted: true, merged: r.merged);
     return true;
+  }
+
+  static Future<void> _remove(SyncDb tx, _Table t, String rid) async {
+    final at = t.at(rid);
+    await tx.execute('DELETE FROM ${_q(t.name)} WHERE ${at.sql}', at.args);
   }
 
   /// One row that the database refuses waits, and doesn't hold up the others.
@@ -562,7 +595,8 @@ class DbSync implements LanData {
   Future<bool> _put(SyncDb tx, Map<String, _Table> all, _Table t, _Incoming r, Row? here, Set<String> files) async {
     final alive = here != null && here['deleted'] == 0;
     final rid = alive ? here['rid'] as String : null;
-    final old = rid == null ? const <Row>[] : await tx.select('SELECT * FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [rid]);
+    final at = rid == null ? null : t.at(rid);
+    final old = at == null ? const <Row>[] : await tx.select('SELECT * FROM ${_q(t.name)} WHERE ${at.sql}', at.args);
     final values = <String, Object?>{};
     for (final c in t.sent) {
       if (!r.values!.containsKey(c)) continue;
@@ -575,20 +609,22 @@ class DbSync implements LanData {
         if (v is Map) {
           final hash = v['f'];
           if (hash is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
-            values[c] = mine; // The other device lost its file.
+            values[c] = mine ?? (t.required.contains(c) ? '' : null); // The other device lost its file.
             continue;
           }
-          if (mine != null && await _hashOf(mine) == hash) {
+          if (mine != null && _hashOf(_full(mine)) == hash) {
             values[c] = mine;
             continue;
           }
           final e = '${v['e']}';
           final path = '${filesDir.path}${Platform.pathSeparator}$hash${RegExp(r'^[a-z0-9]{1,8}$').hasMatch(e) ? '.$e' : ''}';
-          values[c] = path;
+          values[c] = filesRoot == null ? path : path.substring(filesRoot!.path.length + 1).replaceAll(r'\', '/');
           _files[hash] = path;
           if (!File(path).existsSync()) files.add(hash);
         } else {
-          values[c] = '$v';
+          // A path of the other device would make this one offer a file that nobody chose.
+          if (v != '') throw const FormatException();
+          values[c] = v;
         }
       } else if (v is Map) {
         values[c] = base64.decode(v['b'] as String);
@@ -645,13 +681,13 @@ class DbSync implements LanData {
             values[number] = free;
             updated = _after(r.updated);
           } else {
-            await tx.execute('UPDATE ${_q(t.name)} SET ${_q(number)}=? WHERE ${t.rid('')}=?', [free, other]);
+            await _write(tx, t, other, {number: free});
           }
         } else if (incomingYields) {
           // The same thing twice. The row here stays, with the newer contents.
           if (rid != null) {
             await _repoint(tx, all, t, rid, other);
-            await tx.execute('DELETE FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [rid]);
+            await _remove(tx, t, rid);
           }
           await _stamp(tx, t, rid ?? 'x${r.uid}', r.uid, _after(r.updated), deleted: true, merged: theirs);
           if (r.updated > (m.first['updated'] as int)) await _write(tx, t, other, values..removeWhere((c, _) => t.key.contains(c)));
@@ -662,13 +698,13 @@ class DbSync implements LanData {
           final spare = u.firstWhere((c) => !t.refs.containsKey(c), orElse: () => '');
           if (spare.isEmpty || rid != null) {
             if (rid != null) await _repoint(tx, all, t, other, rid);
-            await tx.execute('DELETE FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [other]);
+            await _remove(tx, t, other);
           } else {
-            await tx.execute('UPDATE ${_q(t.name)} SET ${_q(spare)}=? WHERE ${t.rid('')}=?', ['merged ${newId()}', other]);
+            await _write(tx, t, other, {spare: 'merged ${newId()}'});
             final made = await _write(tx, t, null, values);
             await _stamp(tx, t, made, r.uid, updated);
             await _repoint(tx, all, t, other, made);
-            await tx.execute('DELETE FROM ${_q(t.name)} WHERE ${t.rid('')}=?', [other]);
+            await _remove(tx, t, other);
             await _stamp(tx, t, other, theirs, _after(max(m.first['updated'] as int, r.updated)), deleted: true, merged: r.uid);
             return true;
           }
@@ -695,8 +731,9 @@ class DbSync implements LanData {
     final cols = values.keys.toList();
     if (rid != null) {
       if (cols.isNotEmpty) {
+        final at = t.at(rid);
         await tx.execute(
-            'UPDATE ${_q(t.name)} SET ${cols.map((c) => '${_q(c)}=?').join(',')} WHERE ${t.rid('')}=?', [for (final c in cols) values[c], rid]);
+            'UPDATE ${_q(t.name)} SET ${cols.map((c) => '${_q(c)}=?').join(',')} WHERE ${at.sql}', [for (final c in cols) values[c], ...at.args]);
       }
       return t.ownIds ? rid : t.key.map((k) => '${values[k] ?? rid}').join('|');
     }
@@ -719,8 +756,9 @@ class DbSync implements LanData {
       ];
       for (final (col, and, args) in cols) {
         for (final r in await tx.select('SELECT ${c.rid('')} AS "sync rid" FROM ${_q(c.name)} WHERE ${_q(col)}=?$and', [id(from), ...args])) {
+          final at = c.at(r['sync rid'] as String);
           try {
-            await tx.execute('UPDATE ${_q(c.name)} SET ${_q(col)}=? WHERE ${c.rid('')}=?', [id(to), r['sync rid']]);
+            await tx.execute('UPDATE ${_q(c.name)} SET ${_q(col)}=? WHERE ${at.sql}', [id(to), ...at.args]);
           } catch (_) {
             // The other row has the same child already.
           }
@@ -731,16 +769,20 @@ class DbSync implements LanData {
 
   // Files
 
-  static const _maxFile = 20 * 1024 * 1024;
+  static const _maxFile = 25 * 1024 * 1024;
 
-  Future<String?> _hashOf(String path) async {
+  String _full(String path) => filesRoot == null || path.isEmpty ? path : '${filesRoot!.path}${Platform.pathSeparator}$path';
+
+  /// Without waiting, because it runs inside transactions, and some apps use one connection for
+  /// these and for their own work.
+  String? _hashOf(String path) {
     final f = File(path);
     try {
-      final s = await f.stat();
+      final s = f.statSync();
       if (s.type != FileSystemEntityType.file || s.size > _maxFile) return null;
       final old = _hashes[path];
       if (old != null && old.size == s.size && old.time == s.modified) return old.hash;
-      final hash = sha256.convert(await f.readAsBytes()).toString();
+      final hash = sha256.convert(f.readAsBytesSync()).toString();
       _hashes[path] = (size: s.size, time: s.modified, hash: hash);
       return hash;
     } on FileSystemException {
@@ -748,11 +790,11 @@ class DbSync implements LanData {
     }
   }
 
-  Future<Object?> _offer(String path) async {
+  Object? _offer(String path) {
     final name = path.split(RegExp(r'[\\/]')).last, dot = name.lastIndexOf('.');
     final e = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
     // A file that hasn't arrived here yet still has its hash as its name.
-    final hash = await _hashOf(path) ?? RegExp(r'^([0-9a-f]{64})(\.|$)').firstMatch(name)?[1];
+    final hash = _hashOf(path) ?? RegExp(r'^([0-9a-f]{64})(\.|$)').firstMatch(name)?[1];
     if (hash == null) return const {'f': null};
     _files[hash] = path;
     return {'f': hash, 'e': e};
@@ -760,7 +802,7 @@ class DbSync implements LanData {
 
   Future<Uint8List?> _file(String hash) async {
     final path = _files[hash];
-    if (path == null || await _hashOf(path) != hash) return null;
+    if (path == null || _hashOf(path) != hash) return null;
     return File(path).readAsBytes();
   }
 
