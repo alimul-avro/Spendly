@@ -1,0 +1,223 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spendly/core/local_sync/local_sync.dart';
+import 'package:spendly/core/local_sync/local_sync_widgets.dart';
+import 'package:spendly/data/db/app_database.dart';
+import 'package:spendly/data/db/spendly_sync.dart';
+import 'package:spendly/data/repositories/spendly_repository.dart';
+import 'package:spendly/domain/models/models.dart';
+import 'package:spendly/domain/services/recurring_service.dart';
+
+class Device {
+  Device(this.phone, this.port);
+  final bool phone;
+  final int port;
+  final dir = Directory.systemTemp.createTempSync('spendly_sync');
+  late final db = AppDatabase(customPath: '${dir.path}/spendly.db');
+  late final repo = SpendlyRepository(appDatabase: db);
+  late LocalSync sync = make();
+  LocalSync make() => spendlySync(
+    db,
+    directory: () async => dir,
+    testNetwork: true,
+    isPhone: phone,
+    port: port,
+  );
+
+  Future<void> close() async {
+    sync.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await db.close();
+    dir.deleteSync(recursive: true);
+  }
+}
+
+Future<void> until(Future<bool> Function() ok, [int seconds = 10]) async {
+  final end = DateTime.now().add(Duration(seconds: seconds));
+  while (!await ok()) {
+    if (DateTime.now().isAfter(end)) fail('timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Device pc, phone;
+  setUp(() async {
+    final s = await ServerSocket.bind('127.0.0.1', 0);
+    final port = s.port;
+    await s.close();
+    pc = Device(false, port);
+    phone = Device(true, port);
+  });
+  tearDown(() async {
+    await phone.close();
+    await pc.close();
+  });
+
+  Future<void> connect() async {
+    await pc.sync.setOn(true);
+    await phone.sync.setOn(true);
+    pc.sync.onAsk = (a) => a.allow();
+    await pc.sync.setOpen(true);
+    await phone.sync.look();
+    await phone.sync.connect(phone.sync.nearby.single, (_) async => true);
+  }
+
+  Future<Account> account(Device d, String name) => d.repo.createAccount(
+    name: name,
+    type: AccountType.cash,
+    currency: 'BDT',
+    openingBalanceMinor: 0,
+  );
+  Future<MoneyTransaction> spend(Device d, String account, String what) =>
+      d.repo.addStandardTransaction(
+        type: TransactionType.expense,
+        amountMinor: 500,
+        accountId: account,
+        categoryId: 'cat_food',
+        occurredAt: DateTime(2026, 12, 30),
+        description: what,
+      );
+
+  test('money moves between two devices, and settings stay apart', () async {
+    final a = await account(pc, 'Wallet'), b = await account(phone, 'bKash');
+    await spend(pc, a.id, 'tea');
+    await phone.repo.saveSettings(
+      (await phone.repo.getSettings()).copyWith(
+        languageCode: 'bn',
+        reportingCurrency: 'USD',
+      ),
+    );
+    await pc.repo.saveSettings(await pc.repo.getSettings());
+    await connect();
+    await until(
+      () async =>
+          (await phone.repo.getTransactions()).length == 1 &&
+          (await pc.repo.getAccounts()).length == 2 &&
+          (await phone.repo.getSettings()).reportingCurrency == 'BDT',
+    );
+    expect((await phone.repo.getSettings()).languageCode, 'bn');
+    expect((await pc.repo.getSettings()).languageCode, 'en');
+    expect(
+      (await phone.repo.getCategories()).length,
+      (await pc.repo.getCategories()).length,
+    );
+
+    await phone.repo.addTransfer(
+      fromAccountId: a.id,
+      toAccountId: b.id,
+      sourceAmountMinor: 900,
+      occurredAt: DateTime(2026, 12, 31),
+    );
+    await until(() async => (await pc.repo.getTransactions()).length == 3);
+    final out = (await pc.repo.getTransactions()).firstWhere(
+      (t) => t.type == TransactionType.transferOut,
+    );
+    await pc.repo.deleteTransaction(out.id);
+    await until(() async => (await phone.repo.getTransactions()).length == 1);
+  });
+
+  test('a recurring rule is booked once, also when both devices do it', () async {
+    final a = await account(pc, 'Wallet');
+    await pc.repo.createRecurringRule(
+      title: 'Rent',
+      type: TransactionType.expense,
+      amountMinor: 100,
+      currency: 'BDT',
+      accountId: a.id,
+      frequency: RecurringFrequency.monthly,
+      nextRunAt: DateTime(2026, 10, 1),
+    );
+    await connect();
+    await until(
+      () async => (await phone.repo.getRecurringRules()).length == 1,
+    );
+    final day = DateTime(2026, 12, 15);
+    await Future.wait([
+      RecurringService(pc.repo).processDueRules(asOf: day),
+      RecurringService(phone.repo).processDueRules(asOf: day),
+    ]);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect((await pc.repo.getTransactions()).length, 3);
+    expect((await phone.repo.getTransactions()).length, 3);
+  });
+
+  test('off means no port, and sync goes on after a restart', () async {
+    Future<bool> answers() async {
+      try {
+        (await Socket.connect('127.0.0.1', pc.port)).destroy();
+        return true;
+      } on SocketException {
+        return false;
+      }
+    }
+
+    expect(await answers(), isFalse);
+    await connect();
+    expect(await answers(), isTrue);
+    await pc.sync.setOn(false);
+    expect(await answers(), isFalse);
+    final a = await account(pc, 'While off');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    pc.sync.dispose();
+    pc.sync = pc.make();
+    await pc.sync.start();
+    expect(pc.sync.on, isFalse);
+    expect(await phone.repo.getAccounts(), isEmpty);
+    await pc.sync.setOn(true);
+    await until(
+      () async => (await phone.repo.getAccounts()).any((x) => x.id == a.id),
+      25,
+    );
+    pc.sync.dispose();
+    pc.sync = pc.make();
+    await pc.sync.start();
+    expect(pc.sync.on, isTrue);
+    expect(pc.sync.devices.single.isPhone, isTrue);
+  });
+
+  test('an older copy of the data stops sync instead of undoing it', () async {
+    await connect();
+    await account(pc, 'Wallet');
+    await until(() async => (await phone.repo.getAccounts()).length == 1);
+    await phone.sync.setOn(false);
+    await phone.sync.setOn(true);
+    phone.sync.dispose();
+    await (await phone.db.database).execute('UPDATE sync_state SET v=0');
+    phone.sync = phone.make();
+    await phone.sync.start();
+    expect([phone.sync.on, phone.sync.replaced], [false, true]);
+  });
+
+  test('the keys are not readable in the file', () async {
+    await connect();
+    await pc.sync.setOn(false);
+    final bytes = File('${pc.dir.path}/local_sync.dat').readAsBytesSync();
+    expect(latin1.decode(bytes).contains('devices'), isFalse);
+  }, skip: !Platform.isWindows);
+
+  for (final bengali in [false, true]) {
+    testWidgets('the section fits a narrow phone (bengali: $bengali)', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(340, 700);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LocalSyncSettings(phone.sync, bengali: bengali),
+            ),
+          ),
+        ),
+      );
+      expect(t.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(t.takeException(), isNull);
+    });
+  }
+}

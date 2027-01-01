@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 import '../../data/repositories/spendly_repository.dart';
 
 /// Executes due recurring transaction rules idempotently and updates nextRunAt.
@@ -5,6 +7,13 @@ class RecurringService {
   final SpendlyRepository repository;
 
   const RecurringService(this.repository);
+
+  /// The same on all devices of one person, so that two devices that are synced never
+  /// book the same occurrence twice.
+  static String occurrenceId(String ruleId, DateTime at) => const Uuid().v5(
+    Namespace.url.value,
+    'spendly:recurring:$ruleId:${at.millisecondsSinceEpoch}',
+  );
 
   /// Generates all due transactions up to [asOf] and returns the number created.
   Future<int> processDueRules({DateTime? asOf}) async {
@@ -24,18 +33,28 @@ class RecurringService {
           await repository.updateRecurringRuleStatus(rule.id, false);
           break;
         }
-        await repository.addStandardTransaction(
-          type: rule.type,
-          amountMinor: rule.amountMinor,
-          accountId: rule.accountId,
-          categoryId: rule.categoryId,
-          subcategoryId: rule.subcategoryId,
-          occurredAt: cursor,
-          description: rule.title,
-          notes: rule.notes,
-          recurringRuleId: rule.id,
+        final id = occurrenceId(rule.id, cursor);
+        final known = await db.query(
+          'transactions',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [id],
         );
-        createdCount++;
+        if (known.isEmpty) {
+          await repository.addStandardTransaction(
+            id: id,
+            type: rule.type,
+            amountMinor: rule.amountMinor,
+            accountId: rule.accountId,
+            categoryId: rule.categoryId,
+            subcategoryId: rule.subcategoryId,
+            occurredAt: cursor,
+            description: rule.title,
+            notes: rule.notes,
+            recurringRuleId: rule.id,
+          );
+          createdCount++;
+        }
         lastExecuted = cursor;
         cursor = rule.computeNextOccurrence(cursor);
         guard++;

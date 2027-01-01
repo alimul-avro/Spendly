@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/app_localizations.dart';
+import '../core/local_sync/local_sync.dart';
 import '../core/utils/date_period.dart';
 import '../data/db/app_database.dart';
+import '../data/db/spendly_sync.dart';
 import '../data/repositories/spendly_repository.dart';
 import '../domain/models/models.dart';
 import '../domain/services/backup_service.dart';
@@ -104,6 +108,31 @@ final pdfReportServiceProvider = Provider<PdfReportService>((ref) {
   );
   ref.onDispose(service.dispose);
   return service;
+});
+
+/// Encrypted sync with the person's other devices. Off until they turn it on.
+final localSyncProvider = Provider<LocalSync>((ref) {
+  Timer? soon;
+  final sync = spendlySync(
+    ref.watch(appDatabaseProvider),
+    onApplied: () {
+      soon ??= Timer(const Duration(milliseconds: 250), () {
+        soon = null;
+        // The linked backup follows the person's own work, not every change that arrives.
+        unawaited(
+          ref
+              .read(spendlyDataProvider.notifier)
+              .refresh(syncLinkedSingleBackup: false),
+        );
+      });
+    },
+  );
+  ref.onDispose(() {
+    soon?.cancel();
+    sync.dispose();
+  });
+  unawaited(sync.start());
+  return sync;
 });
 
 /// Selected reporting month for Dashboard, Budgets, and Monthly Overview.

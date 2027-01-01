@@ -14,6 +14,7 @@ class SpendlyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    ref.watch(localSyncProvider);
 
     final themeMode = switch (settings.themeMode) {
       SpendlyThemeMode.light => ThemeMode.light,

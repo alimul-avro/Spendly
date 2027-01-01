@@ -231,6 +231,7 @@ class SpendlyRepository {
   /// Adds an Income, Expense, or Refund transaction with locked historical
   /// reporting-currency conversion when applicable.
   Future<MoneyTransaction> addStandardTransaction({
+    String? id,
     required TransactionType type,
     required int amountMinor,
     required String accountId,
@@ -283,7 +284,7 @@ class SpendlyRepository {
 
     final now = DateTime.now();
     final tx = MoneyTransaction(
-      id: _uuid.v4(),
+      id: id ?? _uuid.v4(),
       type: type,
       amountMinor: amountMinor,
       currency: account.currency,
@@ -847,7 +848,12 @@ class SpendlyRepository {
           state.linkedBackupUpdatedAt?.millisecondsSinceEpoch.toString() ?? '',
     };
     await db.transaction((txn) async {
+      final before = {
+        for (final r in await txn.query('app_settings')) r['key']: r['value'],
+      };
       for (final e in entries.entries) {
+        // An unchanged value must not look newer than a change on another device.
+        if (before[e.key] == e.value) continue;
         await txn.insert(
           'app_settings',
           {'key': e.key, 'value': e.value, 'updated_at': now},

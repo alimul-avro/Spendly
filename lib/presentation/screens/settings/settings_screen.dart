@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/local_sync/local_sync_widgets.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/services/update_widgets.dart';
@@ -190,6 +191,16 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Local sync
+        GlassSurface(
+          lowGpuSolidMode: settings.lowGpuSolidMode,
+          child: LocalSyncSettings(
+            ref.watch(localSyncProvider),
+            bengali: s.isBn,
           ),
         ),
         const SizedBox(height: 12),
