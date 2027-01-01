@@ -41,8 +41,11 @@ class UpdateError implements Exception {
 }
 
 class Update {
-  const Update(this.version, this.name, this.url, this.hash);
+  const Update(this.version, this.name, this.url, this.hash, this.notes);
   final String version, name, hash;
+
+  /// The release notes. They aren't signed, so they are only shown as plain text.
+  final String notes;
   final Uri url;
 }
 
@@ -130,7 +133,7 @@ class UpdateSource {
       if (sums == null) throw const UpdateError(UpdateProblem.incomplete);
       final hash = (await verifiedSums(sums, publicKey))[name];
       if (hash == null) throw const UpdateError(UpdateProblem.incomplete);
-      return Update(version, name, url, hash);
+      return Update(version, name, url, hash, '${json['body'] ?? ''}'.trim());
     } finally {
       client.close(force: true);
     }
@@ -244,6 +247,8 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
     'UPDATE_FIRST_CHECK',
     defaultValue: 10,
   );
+  // A test build goes online without the question.
+  static const _online = bool.fromEnvironment('UPDATE_ONLINE');
   static const _idle = int.fromEnvironment('UPDATE_IDLE', defaultValue: 600);
 
   final UpdateSource _source;
@@ -257,6 +262,7 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
   UpdateProblem? problem;
   double progress = 0;
   String? version;
+  String notes = '';
 
   /// Called before the app closes for an update that the person started.
   Future<void> Function()? beforeRestart;
@@ -266,6 +272,26 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
   String? _path;
   Timer? _timer;
   bool _started = false, _leaving = false;
+
+  /// Whether the app may go online. Null until the person answers the question that the
+  /// app asks once. Until then, and when this is false, the app makes no connection.
+  bool? get internet => _state['internet'] as bool? ?? (_online ? true : null);
+  bool get online => internet ?? false;
+
+  /// Whether the question should be shown now.
+  bool get asksForInternet => _started && _home != null && internet == null;
+
+  Future<void> setInternet(bool value) async {
+    await _load();
+    _state['internet'] = value;
+    notifyListeners();
+    await _save();
+    if (value) {
+      await _round();
+    } else if (_started && Platform.isAndroid) {
+      await _channel.invokeMethod<void>('cancel');
+    }
+  }
 
   bool get auto => _state['auto'] as bool? ?? true;
 
@@ -335,7 +361,8 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _round() async {
-    if (!auto || step == UpdateStep.ready || step == UpdateStep.ask) return;
+    if (!online || !auto || step == UpdateStep.ready || step == UpdateStep.ask)
+      return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = _state['checked'] as int? ?? 0;
     // A clock that was set back must not stop the checks. A version that waits is found
@@ -365,10 +392,11 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
   /// Looks for a new version and downloads it.
   Future<void> check({bool byHand = true}) async {
     if (step == UpdateStep.checking || step == UpdateStep.downloading) return;
+    await _load();
+    if (!online) return;
     problem = null;
     _go(UpdateStep.checking);
     try {
-      await _load();
       final found = await _source.check(android: Platform.isAndroid);
       if (found == null) {
         _path = null;
@@ -380,6 +408,7 @@ class AppUpdater extends ChangeNotifier with WidgetsBindingObserver {
         }
       } else {
         version = found.version;
+        notes = found.notes;
         progress = 0;
         _go(UpdateStep.downloading);
         final file = await _source.download(

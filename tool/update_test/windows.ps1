@@ -9,7 +9,7 @@ $base = 'http://127.0.0.1:8765'
 flutter pub get
 $key = "$work/test.key"
 $public = (dart run tool/sign_release.dart new $key | Select-Object -Last 1).Trim()
-$defines = "--dart-define=UPDATE_SOURCE=$base/latest", "--dart-define=UPDATE_KEY=$public", '--dart-define=UPDATE_FIRST_CHECK=3'
+$defines = "--dart-define=UPDATE_SOURCE=$base/latest", "--dart-define=UPDATE_KEY=$public", '--dart-define=UPDATE_FIRST_CHECK=3', '--dart-define=UPDATE_ONLINE=true'
 
 function Build($to) {
   flutter build windows --release @defines
@@ -83,12 +83,12 @@ try {
   Wait 'the new version runs' { (Version $d) -eq $new -and ($n = Running) -and $n.Id -ne $p.Id }
 
   "--- The switch turned off, and a release that isn't ours"
-  foreach ($case in 'off', 'unsigned') {
+  foreach ($case in 'off', 'offline', 'unsigned') {
     $d = "$work/$case"; Reset $d
-    if ($case -eq 'off') {
+    if ($case -ne 'unsigned') {
       $p = Start-Process "$d/$exe" -PassThru; Wait 'there are settings' { State }; $p | Stop-Process; Start-Sleep 1
       $s = (State)[0]; Remove-Item "$($s.Directory)/download" -Recurse -ErrorAction SilentlyContinue
-      '{"auto":false}' | Set-Content $s
+      ($case -eq 'off' ? '{"auto":false}' : '{"internet":false}') | Set-Content $s
     } else { Add-Content "$site/SHA256SUMS.txt" 'x' }
     $p = Start-Process "$d/$exe" -PassThru; Start-Sleep 20
     [void]$p.CloseMainWindow(); Start-Sleep 10

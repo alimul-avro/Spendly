@@ -10,7 +10,7 @@ flutter pub get
 public=$(dart run tool/sign_release.dart new $work/test.key | tail -1)
 build() {
   flutter build apk --release --target-platform android-x64 --dart-define=UPDATE_SOURCE=$base/latest \
-    --dart-define=UPDATE_KEY="$public" --dart-define=UPDATE_FIRST_CHECK=3 --dart-define=UPDATE_IDLE=5
+    --dart-define=UPDATE_KEY="$public" --dart-define=UPDATE_FIRST_CHECK=3 --dart-define=UPDATE_IDLE=5 --dart-define=UPDATE_ONLINE=true
   cp build/app/outputs/flutter-apk/app-release.apk "$1"
 }
 old=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)

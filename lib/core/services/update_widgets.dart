@@ -11,6 +11,31 @@ class UpdateTexts {
   String _t(String en, String bn) => bengali ? bn : en;
 
   String get title => _t('Updates', 'আপডেট');
+  String get internet => _t('Internet access', 'ইন্টারনেট সংযোগ');
+  String get internetNote => _t(
+    'Off: $kUpdateApp never contacts the internet. On: it contacts only GitHub, for '
+        'updates only. Your data is never sent.',
+    'বন্ধ: $kUpdateApp কখনো ইন্টারনেটে যোগাযোগ করে না। চালু: শুধু আপডেটের জন্য শুধু GitHub-এ '
+        'যোগাযোগ করে। আপনার তথ্য কখনো পাঠানো হয় না।',
+  );
+  String get question => _t(
+    'May $kUpdateApp go online for updates?',
+    '$kUpdateApp কি আপডেটের জন্য অনলাইনে যেতে পারে?',
+  );
+  String get questionNote => _t(
+    'It contacts only GitHub and never sends your data. You can change this in '
+        'Settings at any time.',
+    'এটি শুধু GitHub-এ যোগাযোগ করে এবং আপনার তথ্য কখনো পাঠায় না। সেটিংসে যেকোনো '
+        'সময় বদলাতে পারবেন।',
+  );
+  String get yes => _t('Allow updates', 'আপডেট চালু করুন');
+  String get no => _t('Stay offline', 'অফলাইনে থাকুন');
+  String get turnOn => _t(
+    'Turn on internet access to check for updates.',
+    'আপডেট দেখতে ইন্টারনেট সংযোগ চালু করুন।',
+  );
+  String get whatsNew => _t("What's new", 'নতুন কী আছে');
+  String get close => _t('Close', 'বন্ধ করুন');
   String get auto => _t('Update automatically', 'স্বয়ংক্রিয় আপডেট');
   String autoNote({required bool android}) => android
       ? _t(
@@ -127,21 +152,33 @@ class UpdateSettings extends StatelessWidget {
           UpdateStep.failed => (t.problem(u.problem), t.check, u.check),
         };
         final failed = u.step == UpdateStep.failed;
+        final ready = u.step == UpdateStep.ready;
+        // A version that was downloaded before can still be installed offline.
+        final blocked = !u.online && !ready && u.step != UpdateStep.ask;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
+              title: Text(t.internet),
+              subtitle: Text(t.internetNote),
+              value: u.online,
+              onChanged: u.setInternet,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(t.auto),
               subtitle: Text(t.autoNote(android: android)),
-              value: u.auto,
-              onChanged: u.setAuto,
+              value: u.online && u.auto,
+              onChanged: u.online ? u.setAuto : null,
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(t.version),
-              subtitle: note == null
+              subtitle: blocked
+                  ? Text(t.turnOn)
+                  : note == null
                   ? null
                   : Text(
                       note,
@@ -156,7 +193,27 @@ class UpdateSettings extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton(onPressed: run, child: Text(name)),
+                OutlinedButton(
+                  onPressed: blocked ? null : run,
+                  child: Text(name),
+                ),
+                if (ready && u.notes.isNotEmpty)
+                  TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text('${t.whatsNew}: $kUpdateApp $v'),
+                        content: SingleChildScrollView(child: Text(u.notes)),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: Text(t.close),
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: Text(t.whatsNew),
+                  ),
                 if (failed)
                   TextButton(onPressed: u.openReleases, child: Text(t.open)),
               ],
@@ -168,7 +225,8 @@ class UpdateSettings extends StatelessWidget {
   }
 }
 
-/// Starts the updater and says once when a new version is ready.
+/// Starts the updater, asks once whether the app may go online, and says once when a
+/// new version is ready.
 class UpdateGate extends StatefulWidget {
   const UpdateGate({
     super.key,
@@ -201,27 +259,65 @@ class _UpdateGateState extends State<UpdateGate> {
     listenable: _updater,
     child: widget.child,
     builder: (context, child) {
-      final asks = _updater.step == UpdateStep.ask;
-      final show = !_dismissed && (asks || _updater.step == UpdateStep.ready);
+      final step = _updater.step;
+      final waits = step == UpdateStep.ready || step == UpdateStep.ask;
+      final card = _updater.asksForInternet
+          ? _question(context)
+          : waits && !_dismissed
+          ? _ready(context, asks: step == UpdateStep.ask)
+          : null;
       return Stack(
         children: [
           child!,
-          if (show)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              left: 16,
-              child: _card(context, asks),
-            ),
+          if (card != null)
+            Positioned(left: 16, right: 16, bottom: 16, child: card),
         ],
       );
     },
   );
 
-  Widget _card(BuildContext context, bool asks) {
+  Widget _question(BuildContext context) {
     final t = UpdateTexts(bengali: widget.bengali);
+    return _card(context, t.question, t.questionNote, [
+      TextButton(
+        onPressed: () => _updater.setInternet(false),
+        child: Text(t.no),
+      ),
+      FilledButton(
+        onPressed: () => _updater.setInternet(true),
+        child: Text(t.yes),
+      ),
+    ]);
+  }
+
+  Widget _ready(BuildContext context, {required bool asks}) {
+    final t = UpdateTexts(bengali: widget.bengali);
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    final name = android ? t.install : t.restart;
+    return _card(
+      context,
+      asks ? t.ask : '$kUpdateApp: ${t.ready(_updater.version ?? '')}',
+      !android && _updater.auto ? t.onClose : null,
+      [
+        TextButton(
+          onPressed: () => setState(() => _dismissed = true),
+          child: Text(t.later),
+        ),
+        FilledButton(
+          onPressed: asks ? _updater.allow : _updater.install,
+          child: Text(asks ? t.allow : name),
+        ),
+      ],
+    );
+  }
+
+  Widget _card(
+    BuildContext context,
+    String title,
+    String? note,
+    List<Widget> buttons,
+  ) {
     final theme = Theme.of(context);
-    final android = theme.platform == TargetPlatform.android;
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomRight,
@@ -237,35 +333,12 @@ class _UpdateGateState extends State<UpdateGate> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    asks
-                        ? t.ask
-                        : '$kUpdateApp: ${t.ready(_updater.version ?? '')}',
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (!android && _updater.auto)
-                    Text(t.onClose, style: theme.textTheme.bodySmall),
+                  Text(title, style: theme.textTheme.titleSmall),
+                  if (note != null)
+                    Text(note, style: theme.textTheme.bodySmall),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        TextButton(
-                          onPressed: () => setState(() => _dismissed = true),
-                          child: Text(t.later),
-                        ),
-                        FilledButton(
-                          onPressed: asks ? _updater.allow : _updater.install,
-                          child: Text(
-                            asks
-                                ? t.allow
-                                : android
-                                ? t.install
-                                : t.restart,
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: Wrap(spacing: 8, children: buttons),
                   ),
                 ],
               ),

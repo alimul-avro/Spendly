@@ -27,6 +27,7 @@ void main() {
   Map<String, Object> release(String tag, {bool pre = false}) => {
     'tag_name': tag,
     'prerelease': pre,
+    'body': 'Better charts.',
     'assets': [
       for (final n in [name, UpdateSource.sumsName])
         {'name': n, 'browser_download_url': '$base/$n'},
@@ -86,6 +87,7 @@ void main() {
   test('finds and downloads a new version', () async {
     final found = (await source().check(android: false))!;
     expect(found.version, '2.0.0');
+    expect(found.notes, 'Better charts.');
     final folder = Directory('${dir.path}/d');
     final file = await source().download(found, folder);
     expect(file.readAsBytesSync(), bytes);
@@ -147,6 +149,29 @@ void main() {
     );
   });
 
+  test('makes no connection until the person allows it', () async {
+    var visits = 0;
+    final watched = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    watched.listen((r) {
+      visits++;
+      r.response.statusCode = 404;
+      r.response.close();
+    });
+    final u = AppUpdater(
+      source: UpdateSource(source: 'http://127.0.0.1:${watched.port}/latest'),
+      folder: () async => dir,
+    );
+    expect(u.internet, isNull);
+    await u.check();
+    await u.setAuto(true);
+    await u.setInternet(false);
+    await u.check();
+    expect(visits, 0);
+    await u.setInternet(true);
+    expect(visits, 1);
+    await watched.close(force: true);
+  });
+
   test('the switch is on at first and is remembered', () async {
     final u = AppUpdater(
       source: source(current: '2.0.0'),
@@ -154,6 +179,7 @@ void main() {
     );
     expect(u.auto, isTrue);
     await u.setAuto(false);
+    await u.setInternet(true);
     final again = AppUpdater(
       source: source(current: '2.0.0'),
       folder: () async => dir,
@@ -179,9 +205,11 @@ void main() {
       );
       final t = UpdateTexts(bengali: bengali);
       expect(find.text(t.check), findsOneWidget);
+      // Nothing goes online before the person turns it on.
+      expect(find.text(t.turnOn), findsOneWidget);
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-        isTrue,
+        tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+        isNull,
       );
     }
     Future<void> press() async {
@@ -195,6 +223,11 @@ void main() {
     }
 
     const t = UpdateTexts(bengali: true);
+    await tester.runAsync(() async {
+      await u.setAuto(false);
+      await u.setInternet(true);
+    });
+    await tester.pump();
     await press();
     expect(find.text(t.current), findsOneWidget);
     await tester.runAsync(() => server.close(force: true));
