@@ -49,7 +49,7 @@
   - Application ID: `com.spendly.spendly`
   - Version: `1.0.0` (`versionCode: 1`)
   - Min SDK: `24` (Android 7.0) • Target SDK: `36`
-  - Permissions: Zero `INTERNET` permission, zero broad external storage permissions.
+  - Permissions: Zero `INTERNET` permission (v1.1.0 adds it for the updater), zero broad external storage permissions.
   - Bundled Native HarfBuzz Libraries: `arm64-v8a`, `armeabi-v7a`, `x86_64` (`libharfbuzz_ffi.so`).
 - **How to Install on an Android Device:**
   - **Option A — Direct File Transfer:** Copy `d:\Projects\SPENDLY\build\app\outputs\flutter-apk\app-release.apk` to your Android phone (via USB, Quick Share, or SD card), open it in the device's file manager, allow installing unknown apps if prompted, and tap **Install**.

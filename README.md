@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>Windows x64 portable zip on GitHub Releases &nbsp;·&nbsp; Android 15+ from the same Flutter project &nbsp;·&nbsp; 100% offline &nbsp;·&nbsp; No account required</sub>
+  <sub>Windows x64 portable zip and Android 15+ APK on GitHub Releases &nbsp;·&nbsp; Offline unless you allow updates &nbsp;·&nbsp; No account required</sub>
 </p>
 
 ---
@@ -49,47 +49,66 @@
 
 ## Download & install
 
-Get the newest build from **[GitHub Releases](https://github.com/alimul-avro/Spendly/releases/latest)**. Each release ships a Windows x64 portable zip.
+Get the newest build from **[GitHub Releases](https://github.com/alimul-avro/Spendly/releases/latest)**. Each release ships a Windows x64 portable zip and a signed Android APK.
 
 ### Windows 11 (x64, portable)
 
-1. Download `Spendly-v1.0.1-win64-portable.zip`.
+1. Download `Spendly-v1.1.0-win64-portable.zip`.
 2. Extract the **whole zip** to a folder you like. Keep `spendly.exe` and the `data` folder together.
 3. Run `spendly.exe`. No installer or admin rights are needed.
 
-- Builds from v1.0.1 check GitHub Releases and can install a new version in one click.
+- Coming from v1.0.1 or older? Update by hand once. From v1.1.0, updates install themselves if you allow it. See [Internet access and updates](#internet-access-and-updates).
 - Spendly keeps all data on your device. If Windows SmartScreen shows a warning, choose **More info → Run anyway** only if you trust the download.
 
 ### Android 15+
 
-The Android app is built from the same Flutter project. A prebuilt APK is not attached to GitHub Releases yet. See [Build from source](#build-from-source) and [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md).
+1. Download `Spendly-v1.1.0-android.apk` and open it on your phone. Android asks you to allow the install.
+2. Did you install a copy that you built yourself? It has a different signature, so Android can't replace it. Make a backup in Spendly, uninstall the old copy, install this one and restore the backup.
+
+To build it yourself, see [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md).
+
+---
+
+## Internet access and updates
+
+Spendly is private by default. **It makes no connection until you allow it**, and you can turn that off again at any time. Settings has the same three controls on Windows and Android:
+
+| Control | What it does |
+| --- | --- |
+| **Internet access** | Off: Spendly never contacts the internet. On: it contacts only GitHub, for updates only. Your data is never sent. |
+| **Update automatically** | Looks for a new version once a day. Windows installs it when you close Spendly. Android downloads on Wi-Fi only and installs while you aren't using Spendly. |
+| **Check for updates** | Looks now, downloads the new version and shows what changed. |
+
+- Every update must be signed with the project's own key. Spendly refuses a file that is unsigned, changed or damaged, and keeps the old version when an install fails.
+- Android has one network permission for everything. It can't be limited to updates, so the **Internet access** switch is enforced by Spendly itself. The code is in [`app_updater.dart`](lib/core/services/app_updater.dart).
+- On Android, the first update may ask you to allow Spendly to install updates.
 
 ---
 
 ## Why Spendly?
 
-Spendly is a private money tracker for people who want exact numbers and full control. Every account, budget, goal and transaction lives in a local SQLite database. There is no sign-in, no telemetry, no ads, and the Android build does not request the `INTERNET` permission.
+Spendly is a private money tracker for people who want exact numbers and full control. Every account, budget, goal and transaction lives in a local SQLite database. There is no sign-in, no telemetry, and no ads. It works without internet, and goes online only for updates, if you allow it.
 
 ### Highlights
 
-- **100% offline-first.** No internet access, Google sign-in, ads or cloud storage are needed. The Android `INTERNET` permission is omitted.
+- **Offline-first.** No internet access, Google sign-in, ads or cloud storage are needed. Only the updater can go online, and only after you allow it.
 - **Exact money, no rounding drift.** Amounts are stored in 64-bit integer minor units (`100 minor units = 1.00`), and exchange rates use micro-units (`1,000,000 = 1.000000`).
 - **BDT ৳ first, multi-currency ready.** Native Lakh/Crore formatting (`৳ 1,25,450.00`) and International grouping for `BDT`, `USD`, `EUR`, `GBP` and `INR`, with manually maintained historical exchange rates.
 - **English or বাংলা, independently.** Pick the interface language and the numeral script (English `1,25,450` or Bengali `১,২৫,৪৫০`) separately. Fonts are bundled for offline use.
 - **Calm, legible design.** Light Glass and Dark Glass themes built on the Spendly Liquid Glass system, with 90–93% opaque data wells for strong contrast, a Low-GPU Solid Surface mode and Reduced Motion support.
 - **Safe portable backups (`.spendlybackup`).** Save one date-time-stamped file on Windows or Android (SAF), optionally encrypted with AES-256-GCM. Incremental edits compile into a single verified backup, and restore keeps a safety backup with rollback protection.
 - **Reports and everyday tools.** PDF reports (daily, weekly, monthly, yearly, custom range, current view), accounts and wallets, categories, income/expense/transfer entries, calendar, 7-field sorting and filters, recurring rules, budgets with rollover, savings goals, and CSV/XLSX import and export.
-- **Stays current.** v1.0.1 adds automatic GitHub Releases update detection and one-click self-update on Windows.
+- **Updates on your terms.** Separate switches for internet access and automatic updates, on Windows and Android. Updates are signed.
 
 ### Windows 11 and Android at a glance
 
 | | Windows 11 (x64) | Android 15+ |
 | --- | --- | --- |
-| Package | Portable zip, no installer | Build from source (Flutter) |
+| Package | Portable zip, no installer | Signed APK on GitHub Releases |
 | Data | Local SQLite database | Local SQLite database |
 | Backup | `.spendlybackup` file | `.spendlybackup` via the system picker (SAF) |
-| Internet | Not required | Not requested |
-| Updates | Built-in GitHub updater (v1.0.1+) | Rebuild and reinstall |
+| Internet | Off until you allow it, for updates only | Off until you allow it, for updates only |
+| Updates | Signed, in the background if you allow it | Signed, in the background if you allow it |
 
 ---
 
@@ -130,7 +149,7 @@ See [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md) and [TESTING.md](TESTING.md) fo
 
 ## Privacy & security
 
-Spendly has no accounts, ads, analytics or network dependency, and the Android manifest requests no `INTERNET` permission. Backups can be encrypted with AES-256-GCM and are verified before they replace an older backup. Read [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for the full model.
+Spendly has no accounts, ads or analytics. Its only network use is the updater, which you can turn off. Backups can be encrypted with AES-256-GCM and are verified before they replace an older backup. Read [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for the full model.
 
 ## License
 

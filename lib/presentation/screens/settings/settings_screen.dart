@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/services/update_widgets.dart';
 import '../../../core/theme/spendly_theme.dart';
 import '../../../domain/models/models.dart';
 import '../../../providers/spendly_providers.dart';
@@ -188,6 +189,26 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Updates
+        GlassSurface(
+          lowGpuSolidMode: settings.lowGpuSolidMode,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UpdateTexts(bengali: s.isBn).title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: g.textPrimary,
+                ),
+              ),
+              UpdateSettings(bengali: s.isBn),
             ],
           ),
         ),
