@@ -238,6 +238,12 @@ void main() {
     expect(find.text('Synced from My PC: 2 changes'), findsOneWidget);
     await t.pumpAndSettle(const Duration(seconds: 4));
   });
+  test('a new database can be opened from two places at once', () async {
+    final both = await Future.wait([pc.db.database, pc.db.database]);
+    expect(identical(both[0], both[1]), isTrue);
+    await pc.sync.setOn(true);
+    expect(pc.sync.on, isTrue);
+  });
   test('the keys are not readable in the file', () async {
     await connect();
     await pc.sync.setOn(false);

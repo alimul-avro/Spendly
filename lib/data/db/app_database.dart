@@ -15,6 +15,7 @@ class AppDatabase {
   static const String dbFileName = 'spendly.db';
 
   Database? _db;
+  Future<Database>? _opening;
   final String? customPath;
   final bool inMemory;
 
@@ -32,8 +33,10 @@ class AppDatabase {
 
   Future<Database> get database async {
     if (_db != null && _db!.isOpen) return _db!;
-    _db = await _open();
-    return _db!;
+    // The screens and local sync ask for it at the same moment when the app starts.
+    return _opening ??= _open()
+        .then((db) => _db = db)
+        .whenComplete(() => _opening = null);
   }
 
   Future<String> resolveDbPath() async {
