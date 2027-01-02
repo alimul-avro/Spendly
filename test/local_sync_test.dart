@@ -32,7 +32,7 @@ class Device {
     sync.dispose();
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await db.close();
-    dir.deleteSync(recursive: true);
+    await _delete(dir);
   }
 }
 
@@ -41,6 +41,19 @@ Future<void> until(Future<bool> Function() ok, [int seconds = 10]) async {
   while (!await ok()) {
     if (DateTime.now().isAfter(end)) fail('timed out');
     await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// Windows can keep a file that sync just wrote busy for a moment.
+Future<void> _delete(Directory dir) async {
+  final end = DateTime.now().add(const Duration(seconds: 10));
+  while (true) {
+    try {
+      return dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      if (DateTime.now().isAfter(end)) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   }
 }
 
