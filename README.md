@@ -1,39 +1,29 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_dark_primary.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_light_primary.svg">
-    <img src="https://raw.githubusercontent.com/alimul-avro/Spendly/main/assets/logos/spendly_logo_light_primary.svg" width="112" alt="Spendly logo">
-  </picture>
-</p>
+<!-- header:start (made from .github/website/card.json, so edit it there) -->
+<p align="center"><a href="https://alimul-avro.github.io/projects/spendly/"><img src=".github/website/banner.png" width="100%" alt="Spendly: Know where every taka goes."></a></p>
 
-<h1 align="center">Spendly</h1>
+<h1 align="center"><img src="assets/logos/spendly_icon_light_surface.svg" height="44" align="top" alt=""> Spendly</h1>
+
+<p align="center"><strong>Know where every taka goes.</strong><br>Personal finance for Windows and Android: accounts, budgets, savings goals and PDF reports. Taka first, private, and in step on your own devices over Wi-Fi.</p>
 
 <p align="center">
-  <strong>Manage Money. Find Your Balance.</strong><br>
-  An offline-first, local-first personal finance app for <strong>Windows 11</strong> and <strong>Android 15+</strong>.<br>
-  Exact integer accounting, Bangladeshi Taka (৳) lakh/crore formatting, and English / বাংলা — with no account, no ads and no cloud.
-</p>
-
-<p align="center">
-  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/github/v/release/alimul-avro/Spendly?style=flat-square&label=latest%20release&color=047857" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Windows-11%20x64%20portable-047857?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11 x64 portable">
-  <img src="https://img.shields.io/badge/Android-15%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 15 and newer">
-  <img src="https://img.shields.io/badge/Flutter-3.50-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Built with Flutter 3.50">
-  <img src="https://img.shields.io/badge/Offline--first-local%20SQLite-0F172A?style=flat-square" alt="Offline-first with local SQLite">
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/github/v/release/alimul-avro/Spendly?style=flat-square&label=version&color=07845b" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Windows-03261d?style=flat-square" alt="Windows">
+  <img src="https://img.shields.io/badge/Android-03261d?style=flat-square" alt="Android">
+  <img src="https://img.shields.io/badge/Flutter-03261d?style=flat-square" alt="Flutter">
+  <img src="https://img.shields.io/badge/Dart-03261d?style=flat-square" alt="Dart">
+  <img src="https://img.shields.io/badge/SQLite-03261d?style=flat-square" alt="SQLite">
 </p>
 
 <p align="center">
-  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-047857?style=for-the-badge&logo=windows11&logoColor=white" alt="Download Spendly for Windows"></a>
-  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Spendly for Android"></a>
+  <a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://img.shields.io/badge/Take%20the%20tour-07845b?style=for-the-badge" alt="Take the tour"></a>
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-03261d?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows"></a>
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Android-03261d?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
 </p>
 
-<p align="center">
-  <sub>Windows x64 portable zip and Android 15+ APK on GitHub Releases &nbsp;·&nbsp; Offline unless you allow updates &nbsp;·&nbsp; No account required</sub>
-</p>
+<p align="center"><sub><b>100%</b> offline &nbsp;·&nbsp; <b>5</b> currencies &nbsp;·&nbsp; <b>2</b> languages &nbsp;·&nbsp; <b>0</b> ads</sub></p>
+<!-- header:end -->
 
----
-
-<!-- intro:start -->
+<!-- tour:start (made from .github/website/tour.json and the release notes, so edit it there) -->
 ## Meet Spendly
 
 Spendly shows where every taka goes. It is private, works offline, and writes money the way Bangladesh does, in lakh and crore.
@@ -50,9 +40,7 @@ Spendly shows where every taka goes. It is private, works offline, and writes mo
 <td width="33%" valign="top"><strong>Private, and up to date</strong><br />No connection until you allow it. Signed updates can install by themselves.</td>
 </tr>
 </table>
-<!-- intro:end -->
 
-<!-- tour:start (made from the release notes and the tour on alimul-avro.github.io, so edit it there) -->
 ## What's new in v1.2.0
 
 - **Local sync.** Keep Spendly on your PC and your Android phone equal over your own Wi-Fi, encrypted, without internet or an account. It is off until you turn it on in Settings. You allow each new device on both sides after comparing a 6-digit number.
@@ -67,46 +55,32 @@ Spendly shows where every taka goes. It is private, works offline, and writes mo
 
 ## Guided tour
 
-Know where every taka goes. **[Take the interactive tour](https://alimul-avro.github.io/projects/spendly/)**
+**[Take the interactive tour](https://alimul-avro.github.io/projects/spendly/)**, or see the steps here.
 
-*Pictures: design preview.*
+*Pictures: app screens with sample data.*
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-1-s.webp" width="100%" alt="Spendly: Your money today" /></a>
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src=".github/website/tour/1.webp" width="100%" alt="Spendly: Your money today" /></a>
 <p><strong>Your money today.</strong> Balance, income, spending and savings on one screen.<br />
 <strong>Income against spending.</strong> Six months side by side, so you can see the trend.<br />
 <strong>Budgets and goals.</strong> Each bar shows how close you are to a limit or a goal.</p>
 </td>
 <td width="50%" valign="top">
-<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-2-s.webp" width="100%" alt="Spendly: Every transaction" /></a>
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src=".github/website/tour/2.webp" width="100%" alt="Spendly: Every transaction" /></a>
 <p><strong>Every transaction.</strong> Filter by income, expense, transfer or refund, and by account.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-3-s.webp" width="100%" alt="Spendly: The same design on a phone" /></a>
-<p><strong>The same design on a phone.</strong> Balances and budgets, as designed for Android 15 and later.</p>
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src=".github/website/tour/3.webp" width="100%" alt="Spendly: The same app on a phone" /></a>
+<p><strong>The same app on a phone.</strong> The dashboard and the budgets on Android.</p>
 </td>
 <td width="50%"></td>
 </tr>
 </table>
 <!-- tour:end -->
-
-## Preview — UI concept mockups
-
-> These images are high-fidelity UI concept previews rendered from Spendly's brand system, fonts and real screen copy. They are not screenshots of the packaged app.
-
-| Dashboard — Light | Transactions — Dark |
-| :---: | :---: |
-| ![Spendly dashboard in light mode](docs/screenshots/01-dashboard-light.png) | ![Spendly transactions in dark mode](docs/screenshots/02-transactions-dark.png) |
-
-<p align="center">
-  <img src="docs/screenshots/03-mobile-preview.png" width="760" alt="Spendly mobile layout concept preview">
-</p>
-
----
 
 ## Download & install
 

@@ -1,0 +1,86 @@
+{
+ "title": "Offline Budget and Expense App",
+ "kind": "App screens with sample data",
+ "app": "FinanceApplication",
+ "os": "Windows, Android",
+ "meet": {
+  "text": "Spendly shows where every taka goes. It is private, works offline, and writes money the way Bangladesh does, in lakh and crore.",
+  "points": [
+   ["Your money today", "Accounts, wallets, income, expenses and transfers on one calm screen."],
+   ["Budgets and goals", "Budgets with rollover, savings goals and recurring entries."],
+   ["Exact amounts", "Whole-number accounting with no rounding errors, in taka and four other currencies."],
+   ["Reports for any period", "PDF reports, CSV and XLSX import and export, and encrypted backups."],
+   ["In step on every device", "Encrypted sync between your own PCs and phones over your own Wi-Fi. No account, no server. Off until you turn it on."],
+   ["Private, and up to date", "No connection until you allow it. Signed updates can install by themselves."]
+  ]
+ },
+ "problem": "Money apps often need an account, show ads or format numbers in a way that feels foreign.",
+ "answer": "Spendly is private and offline. It shows taka the way Bangladesh writes it, in lakh and crore.",
+ "steps": [
+  {
+   "image": "tour/1.webp",
+   "focus": [50, 50, 1],
+   "title": "Your money today",
+   "text": "Balance, income, spending and savings on one screen."
+  },
+  {
+   "image": "tour/1.webp",
+   "focus": [32, 48, 1.7],
+   "title": "Income against spending",
+   "text": "Six months side by side, so you can see the trend."
+  },
+  {
+   "image": "tour/1.webp",
+   "focus": [92, 85, 1.8],
+   "title": "Budgets and goals",
+   "text": "Each bar shows how close you are to a limit or a goal."
+  },
+  {
+   "image": "tour/2.webp",
+   "focus": [55, 50, 1.3],
+   "title": "Every transaction",
+   "text": "Filter by income, expense, transfer or refund, and by account."
+  },
+  {
+   "image": "tour/3.webp",
+   "focus": [50, 50, 1],
+   "title": "The same app on a phone",
+   "text": "The dashboard and the budgets on Android."
+  }
+ ],
+ "features": [
+  "Accounts, wallets, budgets and savings goals",
+  "Exact amounts with no rounding errors",
+  "Taka first, plus four other currencies",
+  "PDF reports for any period",
+  "Import and export with CSV and XLSX",
+  "Optional encrypted backups",
+  "Encrypted sync between your own PCs and phones over your Wi-Fi, if you turn it on",
+  "Internet on or off with one switch, and signed updates that install by themselves if you allow it"
+ ],
+ "flow": [
+  "Add income or expense",
+  "Account balance",
+  "Budget check",
+  "Monthly report"
+ ],
+ "facts": [
+  ["100%", "offline"],
+  ["5", "currencies"],
+  ["2", "languages"],
+  ["0", "ads"]
+ ],
+ "stack": [
+  "Flutter",
+  "Dart",
+  "SQLite"
+ ],
+ "install": [
+  "Download the Windows zip or the Android APK from GitHub Releases.",
+  "On Windows, extract the whole zip to a folder you like, for example on your D drive.",
+  "Then run spendly.exe. No installer or administrator rights are needed.",
+  "On Android, open the APK and allow the install if Android asks.",
+  "If Windows SmartScreen shows a warning, choose More info, then Run anyway, only if you trust the download."
+ ],
+ "limits": "Made for Windows 11 and Android 15 or newer. The Windows build is not code-signed yet."
+}
