@@ -1,0 +1,16 @@
+{
+  "description": "Personal finance for Windows and Android: accounts, budgets, savings goals and PDF reports. Taka first, private, and in step on your own devices over Wi-Fi.",
+  "tagline": "Know where every taka goes.",
+  "tags": [
+    "Flutter",
+    "Dart",
+    "SQLite"
+  ],
+  "logo": "assets/logos/spendly_icon_light_surface.svg",
+  "colors": [
+    "#07845b",
+    "#03261d"
+  ],
+  "pc": ".github/website/pc.webp",
+  "phone": ".github/website/phone.webp"
+}
