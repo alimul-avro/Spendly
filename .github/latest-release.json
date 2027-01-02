@@ -1,0 +1,30 @@
+{
+ "tag": "v1.2.0",
+ "day": "2027-01-01T15:52:17Z",
+ "notes": [
+  "Local sync. Keep Spendly on your PC and your Android phone equal over your own Wi-Fi, encrypted, without internet or an account. It is off until you turn it on in Settings. You allow each new device on both sides after comparing a 6-digit number.",
+  "Stays connected. Spendly can keep syncing in the background: in the tray next to the clock on the PC, and with a quiet notification on the phone. It reconnects by itself, and a small notice shows when changes arrive. You can turn this off.",
+  "Internet access switch. Spendly makes no internet connection until you allow it. It contacts only GitHub, for updates only, and never sends your data.",
+  "Update automatically. If you allow it, Spendly looks for a new version once a day and installs it while you aren't using it. On Android it downloads on Wi-Fi only.",
+  "Check for updates. One button looks now, downloads the new version and shows what changed.",
+  "Signed updates. Spendly installs an update only when it is signed with the project's own key, and keeps the old version if anything goes wrong.",
+  "One window. Opening Spendly again shows the window that is already open."
+ ],
+ "files": [
+  {
+   "name": "SHA256SUMS.txt",
+   "url": "https://github.com/alimul-avro/Spendly/releases/download/v1.2.0/SHA256SUMS.txt",
+   "size": 292
+  },
+  {
+   "name": "Spendly-v1.2.0-android.apk",
+   "url": "https://github.com/alimul-avro/Spendly/releases/download/v1.2.0/Spendly-v1.2.0-android.apk",
+   "size": 53064504
+  },
+  {
+   "name": "Spendly-v1.2.0-win64-portable.zip",
+   "url": "https://github.com/alimul-avro/Spendly/releases/download/v1.2.0/Spendly-v1.2.0-win64-portable.zip",
+   "size": 17585612
+  }
+ ]
+}
