@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,13 +44,27 @@ Future<void> until(Future<bool> Function() ok, [int seconds = 10]) async {
   }
 }
 
+/// Free for TCP and UDP. Windows keeps whole ranges of ports for itself, for each of the two apart.
+Future<int> _freePort() async {
+  for (int wanted = 0;; wanted = 20000 + Random().nextInt(20000)) {
+    int port = wanted;
+    try {
+      final ServerSocket tcp = await ServerSocket.bind('127.0.0.1', wanted);
+      port = tcp.port;
+      await tcp.close();
+      (await RawDatagramSocket.bind('127.0.0.1', port, reuseAddress: false)).close();
+      return port;
+    } on SocketException catch (e) {
+      debugPrint('Port $port is not free: ${e.osError}');
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Device pc, phone;
   setUp(() async {
-    final s = await ServerSocket.bind('127.0.0.1', 0);
-    final port = s.port;
-    await s.close();
+    final port = await _freePort();
     pc = Device(false, port);
     phone = Device(true, port);
   });
