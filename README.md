@@ -33,6 +33,48 @@
 
 ---
 
+<!-- tour:start (made from the release notes and the tour on alimul-avro.github.io, so edit it there) -->
+## What's new in v1.2.0
+
+- **Local sync.** Keep Spendly on your PC and your Android phone equal over your own Wi-Fi, encrypted, without internet or an account. It is off until you turn it on in Settings. You allow each new device on both sides after comparing a 6-digit number.
+- **Stays connected.** Spendly can keep syncing in the background: in the tray next to the clock on the PC, and with a quiet notification on the phone. It reconnects by itself, and a small notice shows when changes arrive. You can turn this off.
+- **Internet access switch.** Spendly makes no internet connection until you allow it. It contacts only GitHub, for updates only, and never sends your data.
+- **Update automatically.** If you allow it, Spendly looks for a new version once a day and installs it while you aren't using it. On Android it downloads on Wi-Fi only.
+- **Check for updates.** One button looks now, downloads the new version and shows what changed.
+- **Signed updates.** Spendly installs an update only when it is signed with the project's own key, and keeps the old version if anything goes wrong.
+- **One window.** Opening Spendly again shows the window that is already open.
+
+[Full release notes](https://github.com/alimul-avro/Spendly/releases/tag/v1.2.0)
+
+## Guided tour
+
+Know where every taka goes. **[Take the interactive tour](https://alimul-avro.github.io/projects/spendly/)**
+
+*Pictures: design preview.*
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-1-s.webp" width="100%" alt="Spendly: Your money today" /></a>
+<p><strong>Your money today.</strong> Balance, income, spending and savings on one screen.<br />
+<strong>Income against spending.</strong> Six months side by side, so you can see the trend.<br />
+<strong>Budgets and goals.</strong> Each bar shows how close you are to a limit or a goal.</p>
+</td>
+<td width="50%" valign="top">
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-2-s.webp" width="100%" alt="Spendly: Every transaction" /></a>
+<p><strong>Every transaction.</strong> Filter by income, expense, transfer or refund, and by account.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://alimul-avro.github.io/projects/spendly/"><img src="https://alimul-avro.github.io/home/img/tour/spendly-3-s.webp" width="100%" alt="Spendly: The same design on a phone" /></a>
+<p><strong>The same design on a phone.</strong> Balances and budgets, as designed for Android 15 and later.</p>
+</td>
+<td width="50%"></td>
+</tr>
+</table>
+<!-- tour:end -->
+
 ## Preview — UI concept mockups
 
 > These images are high-fidelity UI concept previews rendered from Spendly's brand system, fonts and real screen copy. They are not screenshots of the packaged app.
