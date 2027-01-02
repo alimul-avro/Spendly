@@ -24,7 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-047857?style=for-the-badge&logo=windows11&logoColor=white" alt="Download Spendly for Windows"></a>
-  <a href="#build-from-source"><img src="https://img.shields.io/badge/Android-Build%20from%20source-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Build Spendly for Android from source"></a>
+  <a href="https://github.com/alimul-avro/Spendly/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Spendly for Android"></a>
 </p>
 
 <p align="center">
@@ -32,6 +32,25 @@
 </p>
 
 ---
+
+<!-- intro:start -->
+## Meet Spendly
+
+Spendly shows where every taka goes. It is private, works offline, and writes money the way Bangladesh does, in lakh and crore.
+
+<table>
+<tr>
+<td width="33%" valign="top"><strong>Your money today</strong><br />Accounts, wallets, income, expenses and transfers on one calm screen.</td>
+<td width="33%" valign="top"><strong>Budgets and goals</strong><br />Budgets with rollover, savings goals and recurring entries.</td>
+<td width="33%" valign="top"><strong>Exact amounts</strong><br />Whole-number accounting with no rounding errors, in taka and four other currencies.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><strong>Reports for any period</strong><br />PDF reports, CSV and XLSX import and export, and encrypted backups.</td>
+<td width="33%" valign="top"><strong>In step on every device</strong><br />Encrypted sync between your own PCs and phones over your own Wi-Fi. No account, no server. Off until you turn it on.</td>
+<td width="33%" valign="top"><strong>Private, and up to date</strong><br />No connection until you allow it. Signed updates can install by themselves.</td>
+</tr>
+</table>
+<!-- intro:end -->
 
 <!-- tour:start (made from the release notes and the tour on alimul-avro.github.io, so edit it there) -->
 ## What's new in v1.2.0
@@ -95,17 +114,17 @@ Get the newest build from **[GitHub Releases](https://github.com/alimul-avro/Spe
 
 ### Windows 11 (x64, portable)
 
-1. Download `Spendly-v1.1.0-win64-portable.zip`.
+1. Download `Spendly-v1.2.0-win64-portable.zip`.
 2. Extract the **whole zip** to a folder you like. Keep `spendly.exe` and the `data` folder together.
 3. Run `spendly.exe`. No installer or admin rights are needed.
 
-- Coming from v1.0.1 or older? Update by hand once. From v1.1.0, updates install themselves if you allow it. See [Internet access and updates](#internet-access-and-updates).
+- Coming from v1.0.1 or older? Update by hand once. From v1.2.0, updates install themselves if you allow it. See [Internet access and updates](#internet-access-and-updates).
 - Spendly keeps all data on your device. If Windows SmartScreen shows a warning, choose **More info → Run anyway** only if you trust the download.
 
 ### Android 15+
 
-1. Download `Spendly-v1.1.0-android.apk` and open it on your phone. Android asks you to allow the install.
-2. Did you install a copy that you built yourself? It has a different signature, so Android can't replace it. Make a backup in Spendly, uninstall the old copy, install this one and restore the backup.
+1. Download `Spendly-v1.2.0-android.apk` and open it on your phone. Android asks you to allow the install.
+2. Did you install a copy that was built on the owner's PC? This one replaces it and keeps your data. Make a backup in Spendly first anyway.
 
 To build it yourself, see [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md).
 
